@@ -70,3 +70,29 @@ test('FE: giao kèm ảnh, báo nộp, duyệt một phần, lọc công nợ v�
   assert.ok(await p.locator('dialog img').evaluate((img) => img.naturalWidth > 0));
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
+
+test('FE: chọn shipper An không tính nhầm đơn của Anh', async (t) => {
+  const server = createApp(':memory:', (store) => {
+    for (const driver of ['An', 'Anh']) {
+      const { ref } = store.add({ ...order, driver }, '2026-12-01', 'delivered');
+      store.record(ref, {
+        type: 'collect',
+        amount: driver === 'An' ? 100000 : 300000,
+        version: 0,
+        method: 'cash',
+      });
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch(
+    process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' },
+  );
+  t.after(() => browser.close());
+  const p = await browser.newPage();
+  p.setDefaultTimeout(4000);
+  await p.goto('http://127.0.0.1:' + server.address().port + '/#cod');
+  await p.getByRole('button', { name: 'An', exact: true }).click();
+  assert.equal(await p.locator('#results tbody tr').count(), 1);
+  assert.match(await p.locator('#results tbody').innerText(), /100\.000/);
+});
