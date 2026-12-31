@@ -136,3 +136,26 @@ test('API: xem đúng kết quả hai kênh trên cùng chi tiết COD', async (
   assert.deepEqual(row.channels.cash, { id: a.id, status: 'matched' });
   assert.deepEqual(row.channels.sim, { id: b.id, status: 'ledgerOnly' });
 });
+
+test('Tra cứu quỹ theo phiếu của từng đơn và giữ ưu tiên phiếu chưa khớp', () => {
+  const db = openStore(':memory:');
+  try {
+    fixture(db);
+    const { ref } = db.add(
+      { driver: 'Hà', recipient: 'Mai', address: 'Huế', phone: '0900000000', cod: 20 },
+      '2026-12-31',
+      'delivered',
+    );
+    for (const [version, type] of ['collect', 'remit', 'confirm', 'confirm'].entries()) {
+      db.record(ref, { type, method: 'cash', version, amount: version < 2 ? 20 : 10 });
+    }
+    const [latest, earlier] = db.treasury().cash;
+    db.countCash(latest.id, { amount: 10 });
+    db.countCash(earlier.id, { amount: 9 });
+    db.settle('cash', 'Kiểm quỹ');
+    assert.equal(db.codDetail(ref).channels.cash.status, 'mismatch');
+    assert.equal(db.codDetail('FS10001').channels.cash.status, 'ledgerOnly');
+  } finally {
+    db.close();
+  }
+});
