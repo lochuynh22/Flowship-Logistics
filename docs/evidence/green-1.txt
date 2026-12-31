@@ -1,0 +1,15 @@
+
+> so-khop@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.js
+
+✔ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (3.8518ms)
+✔ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (1.5543ms)
+✔ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (1.5949ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76.8534
