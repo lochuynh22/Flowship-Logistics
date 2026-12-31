@@ -114,6 +114,14 @@ export function openStore(path) {
     });
   }
   const funds = treasuryStore(db, transaction, saveSnapshot, get);
+  // Receipt references use the same event ID format as treasury(). Restrict the
+  // lookup to this shipment instead of decoding every row of both reports.
+  const cashStatuses = db.prepare(`SELECT json_extract(e.payload, '$.status') AS status
+    FROM cod_events c JOIN entries e ON e.report=? AND e.ref=printf('PT%06d', c.id)
+    WHERE c.ref=? AND c.type='confirm' AND c.method='cash' ORDER BY c.id DESC`);
+  const transferStatuses = db.prepare(
+    "SELECT json_extract(payload, '$.status') AS status FROM entries WHERE report=? AND ref=?",
+  );
   return {
     ...cod,
     ...funds,
@@ -126,9 +134,7 @@ export function openStore(path) {
           .prepare('SELECT max(report) AS id FROM report_channels WHERE channel=?')
           .get(key).id;
         if (!id) continue;
-        const rows = get(id).rows.filter((r) =>
-          key === 'cash' ? r.ledger[0]?.description.startsWith(ref + ' · ') : r.ref === ref,
-        );
+        const rows = (key === 'cash' ? cashStatuses : transferStatuses).all(id, ref);
         if (rows.length)
           channels[key] = { id, status: rows.find((r) => r.status !== 'matched')?.status || 'matched' };
       }
