@@ -36,7 +36,7 @@ test('FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất v�
   await click('Chạy đối soát');
   await page.getByText('FS10001',{exact:true}).first().click();
   await click('Xác nhận ghép');
-  await page.getByText('Khớp thủ công',{exact:true}).first().waitFor();
+  await page.locator('td .manual').filter({hasText:'Khớp thủ công'}).waitFor();
   const download=page.waitForEvent('download');
   await click('Xuất CSV');
   assert.match((await download).suggestedFilename(),/\.csv$/);
