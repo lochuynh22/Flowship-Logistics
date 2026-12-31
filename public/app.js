@@ -346,11 +346,7 @@ async function load() {
         panel('Các phiên đã lưu');
     if (key === 'reports') root.innerHTML = reconciliation();
     if ($('#results')) renderList();
-    if (config.online)
-      root.insertAdjacentHTML(
-        'afterbegin',
-        '<p class="notice">Demo riêng theo trình duyệt · Chỉ nhập dữ liệu mẫu, không dùng sao kê thật.</p>',
-      );
+    $('#demo-notice').hidden = !config.online;
   } catch (e) {
     if (revision !== version) return;
     root.innerHTML = '<p class="warn">' + esc(e.message) + '</p>';
