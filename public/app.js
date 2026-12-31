@@ -1,6 +1,6 @@
 import { treasuryUI } from './treasury.js';
 import { financeUI, matches, filters } from './cod.js';
-import { stages, moves, localDay, localTimestamp, eligible } from './rules.js';
+import { stages, moves, localDay, localTimestamp, searchMatcher, eligible } from './rules.js';
 import { summary, exportCsv, ledgerTotal, reportStatuses } from './report.js';
 const $ = (s) => document.querySelector(s);
 const root = $('#app'),
@@ -170,7 +170,7 @@ function labelCells() {
 }
 function renderList() {
   queueMicrotask(labelCells);
-  const textMatch = (s) => s.toLowerCase().includes(query.toLowerCase().trim());
+  const textMatch = searchMatcher(query);
   let list, render;
   if (page === 'cash') ({ list, render } = treasury.cashList(funds.cash, filter, textMatch));
   else if (page === 'bank') ({ list, render } = treasury.bankList(funds.bank, filter, textMatch));

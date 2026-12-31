@@ -26,6 +26,12 @@ const vietnamTime = new Intl.DateTimeFormat('vi-VN', {
 export const localTimestamp = (value) => vietnamTime.format(new Date(value));
 export const localDay = (date = new Date()) =>
   date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+export function searchMatcher(query) {
+  const fold = (text) => text.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+  const needle = fold(query.trim());
+  return (text) => fold(text).includes(needle);
+}
+
 export function eligible(a, b) {
   return (
     a?.status === 'ledgerOnly' &&
