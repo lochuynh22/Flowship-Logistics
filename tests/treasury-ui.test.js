@@ -39,6 +39,7 @@ test('FE quỹ: kiểm đếm thực tế, tải lại, báo cáo tiền mặt k
   await p.getByText('Đã khớp quỹ', { exact: true }).first().waitFor();
   await p.reload();
   await click('Đối soát quỹ');
+  await p.getByRole('heading', { name: 'Đối soát dòng tiền' }).waitFor();
   await p.locator('td .matched').waitFor();
   assert.match(await p.locator('#app').innerText(), /Kiểm đếm/);
   assert.doesNotMatch(await p.locator('#app').innerText(), /Sao kê/);
@@ -54,10 +55,12 @@ test('FE ngân hàng: tạo giao dịch độc lập, lưu phiên, xác minh mà
   await click('Ghi giao dịch');
   await p.locator('dialog').waitFor({ state: 'hidden' });
   await click('Đối soát ngân hàng');
+  await p.getByRole('heading', { name: 'Đối soát dòng tiền' }).waitFor();
   await p.locator('td .matched').waitFor();
   assert.match(await p.locator('#app').innerText(), /giả lập/);
   await p.setViewportSize({ width: 390, height: 844 });
   await p.reload();
+  await p.getByRole('heading', { name: 'Đối soát dòng tiền' }).waitFor();
   await p.locator('td .matched').waitFor();
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await nav('Ngân hàng giả lập');
