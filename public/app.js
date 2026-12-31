@@ -1,7 +1,7 @@
 import { treasuryUI } from './treasury.js';
 import { financeUI, matches, filters } from './cod.js';
 import { stages, moves, statuses, localDay, eligible } from './rules.js';
-import { summary, exportCsv } from './report.js';
+import { summary, exportCsv, ledgerTotal } from './report.js';
 const $ = (s) => document.querySelector(s);
 const root = $('#app'),
   dialog = $('dialog');
@@ -132,7 +132,7 @@ function home() {
   const count = (s) => orders.filter((o) => o.status === s).length;
   return (
     title('Tổng quan vận hành', 'Theo dõi vận đơn và dòng tiền thu hộ.', createOrder()) +
-    `<div class="tiles">${tile('Tổng vận đơn', orders.length, 'package', 'violet')}${tile('Đang giao', count('shipping'), 'truck', 'blue')}${tile('Đã giao', count('delivered'), 'circle-check', 'green')}${tile('COD đã giao', money(ledger.reduce((s, x) => s + x.amount, 0)), 'wallet', 'orange')}</div><div class="graphs">${chart()}${donut()}</div>
+    `<div class="tiles">${tile('Tổng vận đơn', orders.length, 'package', 'violet')}${tile('Đang giao', count('shipping'), 'truck', 'blue')}${tile('Đã giao', count('delivered'), 'circle-check', 'green')}${tile('COD đã giao', money(ledgerTotal(ledger)), 'wallet', 'orange')}</div><div class="graphs">${chart()}${donut()}</div>
  <article class="list"><div class="bar"><h2>Vận đơn gần đây</h2><a href="#orders">Xem tất cả ${icon('arrow-right')}</a></div>${orderTable(orders.slice(0, 5))}</article>`
   );
 }
@@ -321,7 +321,7 @@ async function load() {
           'Sổ thu hộ COD',
           'Các khoản dự kiến từ đơn đã giao, chưa trừ phí.',
           btn('ledgerCsv', 'Xuất sổ', 'download') + createReport(),
-        ) + panel('Sổ thu hộ · ' + money(ledger.reduce((s, x) => s + x.amount, 0)));
+        ) + panel('Sổ thu hộ · ' + money(ledgerTotal(ledger)));
     if (key === 'cash') root.innerHTML = treasury.cashPage(funds);
     if (key === 'bank') root.innerHTML = treasury.bankPage(funds);
     if (key === 'history')
