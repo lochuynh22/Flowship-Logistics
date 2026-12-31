@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { createApp } from '../server/app.js';
+
+async function open(t, channel) {
+  const app = createApp(':memory:', (store) => {
+    const { ref } = store.add(
+      { driver: 'Phúc', recipient: 'Thảo', address: 'Huế', phone: '0900000000', cod: 975000 },
+      '2026-12-31',
+      'delivered',
+    );
+    ['collect', 'remit', 'confirm'].forEach((type, version) =>
+      store.record(ref, { version, type, amount: 975000, method: channel }),
+    );
+  });
+  await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
+  t.after(() => app.close());
+  const browser = await chromium.launch(
+    process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' },
+  );
+  t.after(() => browser.close());
+  const p = await browser.newPage();
+  p.setDefaultTimeout(3500);
+  await p.goto('http://127.0.0.1:' + app.address().port + '/#cod');
+  const click = (name) => p.getByRole('button', { name, exact: true }).click();
+  const nav = (name) => p.getByRole('link', { name, exact: true }).click();
+  const field = (name) => p.locator('dialog [name="' + name + '"]');
+  return { p, click, nav, field };
+}
+
+test('FE quỹ: kiểm đếm thực tế, tải lại, báo cáo tiền mặt không dùng nhãn sao kê', async (t) => {
+  const { p, click, nav, field } = await open(t, 'cash');
+  await nav('Sổ quỹ tiền mặt');
+  await click('Kiểm đếm');
+  assert.equal(await field('amount').inputValue(), '');
+  await field('amount').fill('975000');
+  await click('Lưu kiểm đếm');
+  await p.getByText('Đã khớp quỹ', { exact: true }).first().waitFor();
+  await p.reload();
+  await click('Đối soát quỹ');
+  await p.locator('td .matched').waitFor();
+  assert.match(await p.locator('#app').innerText(), /Kiểm đếm/);
+  assert.doesNotMatch(await p.locator('#app').innerText(), /Sao kê/);
+  await click('Chi tiết');
+  assert.match(await p.locator('dialog').innerText(), /FS10001/);
+});
+test('FE ngân hàng: tạo giao dịch độc lập, lưu phiên, xác minh màn hình hẹp', async (t) => {
+  const { p, click, nav, field } = await open(t, 'transfer');
+  await nav('Ngân hàng giả lập');
+  await click('Tạo giao dịch');
+  await field('ref').fill('FS10001');
+  await field('amount').fill('975000');
+  await click('Ghi giao dịch');
+  await p.locator('dialog').waitFor({ state: 'hidden' });
+  await click('Đối soát ngân hàng');
+  await p.locator('td .matched').waitFor();
+  assert.match(await p.locator('#app').innerText(), /giả lập/);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.reload();
+  await p.locator('td .matched').waitFor();
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await nav('Ngân hàng giả lập');
+  await p.locator('#results tbody tr').first().waitFor();
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
