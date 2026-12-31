@@ -6,7 +6,7 @@ import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { seed } from '../server/demo.js';
 import { openStore, Conflict } from '../server/store.js';
 import { InputError } from '../server/match.js';
-import { route } from '../server/routes.js';
+import { isJsonRequest, route } from '../server/routes.js';
 
 const config = { demo: true, online: true };
 export default async function handler(req, res) {
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   }
   if (!session) return res.status(401).json({ error: 'Hãy bật cookie và tải lại trang.' });
   const write = req.method === 'POST';
-  if (write && !req.headers['content-type']?.startsWith('application/json'))
+  if (write && !isJsonRequest(req.headers))
     return res.status(400).json({ error: 'Cần gửi JSON.' });
   const dir = mkdtempSync(join(tmpdir(), 'flowship-'));
   const local = join(dir, 'session.db');

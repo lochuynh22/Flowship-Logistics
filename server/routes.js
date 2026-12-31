@@ -1,5 +1,10 @@
 import { InputError, isCalendarDate, readCsv, reconcile, reconcileEntries } from './match.js';
 
+export function isJsonRequest(headers) {
+  const mediaType = headers['content-type']?.split(';', 1)[0].trim().toLowerCase();
+  return mediaType === 'application/json';
+}
+
 export function route(store, url, method, body, config) {
   const send = (data, status = 200) =>
     data ? { status, data } : { status: 404, data: { error: 'Không tìm thấy dữ liệu.' } };
