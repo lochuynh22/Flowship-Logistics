@@ -7,6 +7,15 @@ function safe(value, label) {
   return value;
 }
 
+export function isCalendarDate(date) {
+  return (
+    typeof date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date)) &&
+    new Date(date).toISOString().slice(0, 10) === date
+  );
+}
+
 export function readCsv(text, label) {
   const reject = (message) => {
     throw new InputError(label + ': ' + message);
@@ -31,12 +40,7 @@ export function readCsv(text, label) {
       reference = get('reference'),
       amount = get('amount');
     const row = 'Giao dịch ' + (i + 1);
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !Number.isFinite(Date.parse(date)) ||
-      new Date(date).toISOString().slice(0, 10) !== date
-    )
-      reject(row + ' sai ngày YYYY-MM-DD.');
+    if (!isCalendarDate(date)) reject(row + ' sai ngày YYYY-MM-DD.');
     if (!reference || reference.length > 100 || /[\x00-\x1f]/.test(reference))
       reject(row + ' có mã không hợp lệ.');
     if (!/^[+-]?\d+$/.test(amount)) reject(row + ' cần số nguyên VND, không có dấu phân cách.');

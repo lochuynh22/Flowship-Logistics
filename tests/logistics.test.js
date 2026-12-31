@@ -93,3 +93,18 @@ test('COD: chỉ ghép một lần khi hai yêu cầu xác nhận đến cùng l
   assert.equal(results.filter((x) => x.error).length, 1);
   assert.equal((await api(path)).rows[0].status, 'manual');
 });
+
+test('Đối soát vận đơn: từ chối kỳ sai và vẫn cho phép một mốc ngày', async (t) => {
+  const api = await client(t);
+  const bank = 'date,reference,amount\n2026-12-01,GD1,100';
+  const body = { name: 'Tháng 12', source: 'orders', bank };
+  for (const range of [
+    { from: '2026-12-02', to: '2026-12-01' },
+    { from: '2026-02-29' },
+    { to: ['2026-12-01'] },
+  ]) {
+    await api('reports', { ...body, ...range }, 400);
+  }
+  assert.deepEqual(await api('reports'), []);
+  await api('reports', { ...body, from: '', to: '2026-12-01' }, 201);
+});
