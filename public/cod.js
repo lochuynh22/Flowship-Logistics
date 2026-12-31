@@ -17,14 +17,17 @@ export function matches(r, key) {
 }
 export function financeUI({ btn, esc, link, table, tile, panel, title, popup, api }) {
   function dashboard(rows) {
+    const fields = ['collected', 'remitted', 'received', 'toRemit', 'pending', 'debt'];
     const groups = new Map();
-    for (const r of rows) {
-      if (!groups.has(r.driver)) groups.set(r.driver, []);
-      groups.get(r.driver).push(r);
+    for (const [index, row] of rows.entries()) {
+      if (!groups.has(row.driver)) {
+        const sums = Object.fromEntries(fields.map((field) => [field, 0n]));
+        groups.set(row.driver, { driver: row.driver, index, sums });
+      }
+      const { sums } = groups.get(row.driver);
+      for (const field of fields) sums[field] += BigInt(row[field]);
     }
-    const byDriver = Array.from(groups).sort((a, b) =>
-      Number(total(b[1], 'debt') - total(a[1], 'debt')),
-    );
+    const byDriver = [...groups.values()].sort((a, b) => Number(b.sums.debt - a.sums.debt));
     return (
       title(
         'Công nợ shipper',
@@ -32,7 +35,7 @@ export function financeUI({ btn, esc, link, table, tile, panel, title, popup, ap
         btn('newReport', 'Tạo phiên đối soát', 'arrow-left-right', 'primary'),
       ) +
       `<div class="tiles">${tile('COD chưa ghi thu', money(total(rows, 'customerDue')), 'users', 'orange')}${tile('Shipper đã thu', money(total(rows, 'collected')), 'wallet', 'blue')}${tile('Công ty đã nhận', money(total(rows, 'received')), 'landmark', 'green')}${tile('Công nợ shipper', money(total(rows, 'debt')), 'clock', 'rose', 'Chờ xác nhận ' + money(total(rows, 'pending')))}</div>
-   <article class="list drivers"><div class="bar"><h2>Tổng hợp theo shipper</h2><small>Chọn tên để lọc vận đơn</small></div>${table(['Shipper', 'Đã thu', 'Đã báo nộp', 'Công ty nhận', 'Chưa nộp', 'Chờ xác nhận', 'Công nợ'], byDriver.map(([driver, items]) => `<tr><td>${link('driver:' + rows.indexOf(items[0]), driver)}</td>${['collected', 'remitted', 'received', 'toRemit', 'pending', 'debt'].map((key) => `<td class="${key === 'debt' && total(items, key) ? 'warn' : ''}">${money(total(items, key))}</td>`).join('')}</tr>`).join(''))}</article>` +
+   <article class="list drivers"><div class="bar"><h2>Tổng hợp theo shipper</h2><small>Chọn tên để lọc vận đơn</small></div>${table(['Shipper', 'Đã thu', 'Đã báo nộp', 'Công ty nhận', 'Chưa nộp', 'Chờ xác nhận', 'Công nợ'], byDriver.map(({ driver, index, sums }) => `<tr><td>${link('driver:' + index, driver)}</td>${fields.map((key) => `<td class="${key === 'debt' && sums[key] ? 'warn' : ''}">${money(sums[key])}</td>`).join('')}</tr>`).join(''))}</article>` +
       panel('Thu hộ theo vận đơn', filters)
     );
   }

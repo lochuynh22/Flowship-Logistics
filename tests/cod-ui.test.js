@@ -88,7 +88,7 @@ test('FE: giao kèm ảnh, báo nộp, duyệt một phần, lọc công nợ v�
 
 test('FE: chọn shipper An không tính nhầm đơn của Anh', async (t) => {
   const server = createApp(':memory:', (store) => {
-    for (const driver of ['An', 'Anh']) {
+    for (const driver of ['An', 'Anh', 'Anh']) {
       const { ref } = store.add({ ...order, driver }, '2026-12-01', 'delivered');
       store.record(ref, {
         type: 'collect',
@@ -107,6 +107,10 @@ test('FE: chọn shipper An không tính nhầm đơn của Anh', async (t) => {
   const p = await browser.newPage();
   p.setDefaultTimeout(4000);
   await p.goto('http://127.0.0.1:' + server.address().port + '/#cod');
+  const topDriver = p.locator('.drivers tbody tr').first();
+  await topDriver.waitFor();
+  assert.match(await topDriver.innerText(), /Anh/);
+  assert.match(await topDriver.innerText(), /600\.000/);
   await p.getByRole('button', { name: 'An', exact: true }).click();
   assert.equal(await p.locator('#results tbody tr').count(), 1);
   assert.match(await p.locator('#results tbody').innerText(), /100\.000/);
