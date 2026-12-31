@@ -108,3 +108,13 @@ test('Đối soát vận đơn: từ chối kỳ sai và vẫn cho phép một m
   assert.deepEqual(await api('reports'), []);
   await api('reports', { ...body, from: '', to: '2026-12-01' }, 201);
 });
+
+test('Nguồn không hợp lệ không được âm thầm chuyển thành đối soát hai CSV', async (t) => {
+  const api = await client(t);
+  const csv = 'date,reference,amount\n2026-12-01,A,10';
+  const body = { name: 'Kỳ 1', bank: csv, ledger: csv };
+  await api('reports', { ...body, source: 'order' }, 400);
+  assert.deepEqual(await api('reports'), []);
+  await api('reports', body, 201);
+  await api('reports', { ...body, source: 'csv' }, 201);
+});
