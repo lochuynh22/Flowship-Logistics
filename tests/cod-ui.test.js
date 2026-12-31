@@ -51,7 +51,22 @@ test('FE: giao kèm ảnh, báo nộp, duyệt một phần, lọc công nợ v�
   await click('FS10001');
   await click('Báo nộp tiền');
   await field('amount').fill('400000');
-  await click('Lưu báo nộp');
+  const save = p.getByRole('button', { name: 'Lưu báo nộp' });
+  const pending = p.waitForRequest((req) => req.method() === 'POST');
+  let resume;
+  const hold = new Promise((resolve) => { resume = resolve; });
+  await p.route('**/api/cod/FS10001', async (route) => {
+    await hold;
+    await route.continue();
+  }, { times: 1 });
+  await save.click();
+  await pending;
+  try {
+    assert.ok(await save.isDisabled());
+    assert.ok(await p.getByRole('button', { name: 'Quay lại' }).isDisabled());
+  } finally {
+    resume();
+  }
   await closed();
   await click('FS10001');
   await click('Xác nhận thực nhận');
