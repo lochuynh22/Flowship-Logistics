@@ -1,5 +1,9 @@
 import { statuses } from './rules.js';
 
+export function ledgerTotal(entries) {
+  return entries.reduce((total, entry) => total + BigInt(entry.amount), 0n);
+}
+
 export function summary(rows) {
   const matched = rows.filter((row) => ['matched', 'manual'].includes(row.status)).length;
   const absolute = rows.reduce((total, row) => total + BigInt(Math.abs(row.delta)), 0n);

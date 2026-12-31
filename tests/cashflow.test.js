@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { reconcile } from '../server/match.js';
 import { openStore } from '../server/store.js';
-import { summary, exportCsv } from '../public/report.js';
+import { summary, exportCsv, ledgerTotal } from '../public/report.js';
 import { parse } from 'csv-parse/sync';
 const input = (lines) => 'date,reference,amount\n' + lines.map((s) => '2026-12-30,' + s).join('\n');
 const run = (a, b) => reconcile(input(a), input(b));
@@ -38,4 +38,10 @@ test('COD-03: báo cáo giữ dấu tiền, mã trùng, tránh công thức bả
   assert.ok(data[1].includes("'=2+2"));
   assert.ok(data[1].includes('-200'));
   assert.equal(data.flat().filter((x) => x === 'B').length, 3);
+});
+
+test('Sổ COD: tổng trên 9000 đơn lớn giữ chính xác đến đồng cuối', () => {
+  const rows = Array(10001).fill({ amount: 999999999999 });
+  assert.equal(ledgerTotal(rows), 10001n * 999999999999n);
+  assert.equal(ledgerTotal([]), 0n);
 });
