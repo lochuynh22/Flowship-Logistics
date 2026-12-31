@@ -1,0 +1,118 @@
+
+> so-khop@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.js
+
+✖ DB: lịch sử và chi tiết giữ nguyên sau mở lại (2.1466ms)
+✖ DB: lỗi ghi dòng thứ hai phải hoàn tác cả phiên (4.9303ms)
+✖ API: từ chối CSV lỗi, tạo, tra cứu, trả 404 và không ghi trùng khi đọc (30.5662ms)
+✖ COD: chỉ ghi nhận đơn đã giao, không chuyển tắt hoặc thu hai lần (31.3179ms)
+✖ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (8.2554ms)
+✔ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (4.3743ms)
+✔ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (1.418ms)
+✔ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (1.7885ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 3
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 331.587
+
+✖ failing tests:
+
+test at tests\api.test.js:19:1
+✖ DB: lịch sử và chi tiết giữ nguyên sau mở lại (2.1466ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file:///./tests/api.test.js:26:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\api.test.js:32:1
+✖ DB: lỗi ghi dòng thứ hai phải hoàn tác cả phiên (4.9303ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name='entries'").get())
+  
+      at TestContext.<anonymous> (file:///./tests/api.test.js:37:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\api.test.js:44:1
+✖ API: từ chối CSV lỗi, tạo, tra cứu, trả 404 và không ghi trùng khi đọc (30.5662ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 400
+  
+      at TestContext.<anonymous> (file:///./tests/api.test.js:50:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\logistics.test.js:15:1
+✖ COD: chỉ ghi nhận đơn đã giao, không chuyển tắt hoặc thu hai lần (31.3179ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 400
+  
+      at file:///./tests/logistics.test.js:11:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///./tests/logistics.test.js:18:2)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\logistics.test.js:34:1
+✖ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (8.2554ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 201
+  
+      at file:///./tests/logistics.test.js:11:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///./tests/logistics.test.js:39:13)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
