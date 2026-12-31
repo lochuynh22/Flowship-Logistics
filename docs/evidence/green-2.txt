@@ -1,0 +1,20 @@
+
+> so-khop@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.js
+
+✔ DB: lịch sử và chi tiết giữ nguyên sau mở lại (14.0979ms)
+✔ DB: lỗi ghi dòng thứ hai phải hoàn tác cả phiên (11.6974ms)
+✔ API: từ chối CSV lỗi, tạo, tra cứu, trả 404 và không ghi trùng khi đọc (38.1788ms)
+✔ COD: chỉ ghi nhận đơn đã giao, không chuyển tắt hoặc thu hai lần (58.4384ms)
+✔ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (17.0744ms)
+✔ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (3.9665ms)
+✔ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (1.2968ms)
+✔ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (1.5118ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 391.0841
