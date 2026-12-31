@@ -538,8 +538,10 @@ dialog.addEventListener('submit', async (e) => {
   if (e.target.id === 'delivery') return;
   const f = e.target,
     data = Object.fromEntries(new FormData(f));
-  const submit = f.querySelector('button');
-  submit.disabled = true;
+  if (f.getAttribute('aria-busy') === 'true') return;
+  f.setAttribute('aria-busy', 'true');
+  const actions = f.querySelectorAll('button:enabled');
+  for (const action of actions) action.disabled = true;
   try {
     let destination;
     if (['count', 'deposit'].includes(f.id)) {
@@ -600,7 +602,8 @@ dialog.addEventListener('submit', async (e) => {
   } catch (err) {
     fail(err);
   } finally {
-    submit.disabled = false;
+    f.removeAttribute('aria-busy');
+    for (const action of actions) action.disabled = false;
   }
 });
 window.addEventListener('hashchange', () => {
