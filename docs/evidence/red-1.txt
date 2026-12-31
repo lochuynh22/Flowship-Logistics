@@ -1,0 +1,95 @@
+
+> so-khop@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.js
+
+✖ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (1.8556ms)
+✖ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (0.261ms)
+✖ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (0.5095ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63.2613
+
+✖ failing tests:
+
+test at tests\match.test.js:9:1
+✖ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (1.8556ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   [
+  -     'A',
+  -     'matched',
+  -     0
+  -   ],
+  -   [
+  -     'B',
+  -     'mismatch',
+  -     200
+  -   ]
+  - ]
+  
+      at TestContext.<anonymous> (file:///./tests/match.test.js:11:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ [ 'A', 'matched', 0 ], [ 'B', 'mismatch', 200 ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\match.test.js:15:1
+✖ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (0.261ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   'ledgerOnly',
+  -   'duplicate',
+  -   'bankOnly',
+  -   'duplicate'
+  - ]
+  
+      at TestContext.<anonymous> (file:///./tests/match.test.js:17:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'ledgerOnly', 'duplicate', 'bankOnly', 'duplicate' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\match.test.js:22:1
+✖ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (0.5095ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///./tests/match.test.js:24:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Sổ nội bộ/,
+    operator: 'throws',
+    diff: 'simple'
+  }
