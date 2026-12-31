@@ -125,3 +125,17 @@ test('Demo trực tuyến: đổi kỳ biểu đồ vẫn giữ hướng dẫn v
   await p.locator('#period').selectOption('14');
   assert.ok(await notice.isVisible());
 });
+
+test('Chi tiết COD chậm không mở đè biểu mẫu mới', async (t) => {
+  const { p, click } = await open(t, 'cash');
+  const { promise, resolve } = Promise.withResolvers();
+  await p.route('**/api/cod/FS10001', (route) => resolve(route), { times: 1 });
+  await click('FS10001');
+  const route = await promise;
+  await click('Tạo phiên đối soát');
+  const finished = p.waitForEvent('requestfinished', (req) => req.url().endsWith('/FS10001'));
+  await route.continue();
+  await finished;
+  await p.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert.ok(await p.getByRole('dialog', { name: 'Tạo phiên đối soát' }).isVisible());
+});
