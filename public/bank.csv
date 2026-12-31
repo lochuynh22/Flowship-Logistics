@@ -1,0 +1,7 @@
+date,reference,amount,description
+2026-12-30,FS10001,500000,Thu hộ đơn 1
+2026-12-30,FS10002,295000,Thu hộ đơn 2
+2026-12-31,VCB021,260000,Chuyển tiền FS10003
+2026-12-30,FS10004,390000,Thu hộ đơn 4
+2026-12-30,FS10004,390000,Trùng giao dịch
+2026-12-30,MB004,680000,Khoản chưa có mã
