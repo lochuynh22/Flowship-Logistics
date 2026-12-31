@@ -30,6 +30,12 @@ test('FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất v�
   }))
     await field(k).fill(v);
   await click('Lưu vận đơn');
+  const search = page.getByRole('searchbox');
+  await search.fill('  DA NANG ');
+  await page.getByText('Phạm Minh', { exact: true }).waitFor();
+  await search.fill('Huế');
+  assert.equal(await page.locator('#results tbody tr').count(), 0);
+  await search.fill('pham minh');
   await page.getByText('FS10001', { exact: true }).first().click();
   await click('Bắt đầu giao');
   await click('Xác nhận đã giao');
