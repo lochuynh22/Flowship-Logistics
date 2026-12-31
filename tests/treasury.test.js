@@ -115,3 +115,24 @@ test('API: giao dịch ngân hàng cho đơn tiền mặt là khoản chưa rõ,
   assert.equal(report.rows[0].status, 'bankOnly');
   assert.equal(report.totals.ledger, 0);
 });
+
+test('API: sao kê thật vẫn đọc được khi toàn bộ đơn đã nhận tiền mặt', async (t) => {
+  const api = await client(t);
+  const report = await api('reports', {
+    name: 'Toàn tiền mặt',
+    source: 'orders',
+    bank: 'date,reference,amount\n2026-12-31,OTHER,1000',
+  });
+  assert.deepEqual(report.totals, { ledger: 0, bank: 1000, delta: -1000 });
+  assert.equal(report.rows[0].status, 'bankOnly');
+});
+test('API: xem đúng kết quả hai kênh trên cùng chi tiết COD', async (t) => {
+  const api = await client(t, 400000);
+  const { cash } = await api('treasury');
+  await api('treasury/cash/' + cash[0].id, { amount: 400000 });
+  const a = await api('reports', cashReport);
+  const b = await api('reports', bankReport);
+  const row = await api('cod/FS10001');
+  assert.deepEqual(row.channels.cash, { id: a.id, status: 'matched' });
+  assert.deepEqual(row.channels.sim, { id: b.id, status: 'ledgerOnly' });
+});

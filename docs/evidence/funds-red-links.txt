@@ -1,0 +1,44 @@
+✔ DB: phiếu thu ổn định khi mở lại, tách nguồn và giữ kết quả cũ (50.2724ms)
+✔ API: kiểm đếm độc lập, chặn ghi trùng, phân biệt số 0 và chưa kiểm (42.2129ms)
+✔ API: cùng đơn 400.000 tiền mặt và 575.000 chuyển khoản chỉ so đúng kênh (23.8935ms)
+✔ API: giao dịch lỗi không vào sao kê, thiếu, thừa và trùng mã được phát hiện (13.6067ms)
+✔ API: giao dịch ngân hàng cho đơn tiền mặt là khoản chưa rõ, không tự khớp (5.912ms)
+✖ API: sao kê thật vẫn đọc được khi toàn bộ đơn đã nhận tiền mặt (4.8995ms)
+✖ API: xem đúng kết quả hai kênh trên cùng chi tiết COD (9.8669ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 5
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 240.2556
+
+✖ failing tests:
+
+test at tests\treasury.test.js:119:1
+✖ API: sao kê thật vẫn đọc được khi toàn bộ đơn đã nhận tiền mặt (4.8995ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 201
+  
+      at file:///C:/Users/Lochuynh/Documents/ChatGPT/AI%20DRIVEN/SS12/BTTH_@/tests/treasury.test.js:32:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/Lochuynh/Documents/ChatGPT/AI%20DRIVEN/SS12/BTTH_@/tests/treasury.test.js:121:18)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\treasury.test.js:129:1
+✖ API: xem đúng kết quả hai kênh trên cùng chi tiết COD (9.8669ms)
+  TypeError: Cannot read properties of undefined (reading 'cash')
+      at TestContext.<anonymous> (file:///C:/Users/Lochuynh/Documents/ChatGPT/AI%20DRIVEN/SS12/BTTH_@/tests/treasury.test.js:136:33)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)
