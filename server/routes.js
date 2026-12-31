@@ -28,6 +28,8 @@ export function route(store, url, method, body, config) {
     if (url === '/api/reports') {
       if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100)
         throw new InputError('Cần tên phiên tối đa 100 ký tự.');
+      if (body.source !== undefined && !['orders', 'csv', 'sim', 'cash'].includes(body.source))
+        throw new InputError('Nguồn đối soát không hợp lệ.');
       if (['sim', 'cash'].includes(body.source))
         return send(store.settle(body.source, body.name.trim()), 201);
       let result;
