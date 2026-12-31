@@ -1,141 +1,307 @@
-import {stages,moves,statuses,localDay,eligible} from './rules.js';
-import {summary,exportCsv} from './report.js';
-const $=s=>document.querySelector(s);
-const root=$('#app'), dialog=$('dialog');
-const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const icon=id=>`<svg class="icon" aria-hidden="true"><use href="/icons.svg#${id}"/></svg>`;
-const money=n=>n.toLocaleString('vi-VN')+' ₫';
-const date=d=>d.slice(0,10).split('-').reverse().join('/');
-const day=n=>localDay(new Date(Date.now()-86400000*n));
-const btn=(a,label,i='',cls='')=>`<button type="button" data-action="${a}" class="${cls}">${i?icon(i):''}${label}</button>`;
-const badge=k=>`<span class="badge ${k}">${stages[k]||statuses[k]}</span>`;
-const options=obj=>Object.entries(obj).map(([key,value])=>`<option value="${key}">${value}</option>`).join('');
-const pages={home:['layout-dashboard','Tổng quan'],orders:['package','Vận đơn'],ledger:['wallet','Sổ thu hộ'],reports:['arrow-left-right','Đối soát'],history:['history','Lịch sử']};
-let page,orders=[],ledger=[],reports=[],report,period=7,index=0,query='',filter='',demo=false,version=0,timer;
-async function api(path,data){
- const response=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
- const result=await response.json();
- if(!response.ok)throw Error(result.error);
- return result;
+import { stages, moves, statuses, localDay, eligible } from './rules.js';
+import { summary, exportCsv } from './report.js';
+const $ = (s) => document.querySelector(s);
+const root = $('#app'),
+  dialog = $('dialog');
+const esc = (x) =>
+  String(x ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+const icon = (id) => `<svg class="icon" aria-hidden="true"><use href="/icons.svg#${id}"/></svg>`;
+const money = (n) => n.toLocaleString('vi-VN') + ' ₫';
+const date = (d) => d.slice(0, 10).split('-').reverse().join('/');
+const day = (n) => localDay(new Date(Date.now() - 86400000 * n));
+const btn = (a, label, i = '', cls = '') =>
+  `<button type="button" data-action="${a}" class="${cls}">${i ? icon(i) : ''}${label}</button>`;
+const badge = (k) => `<span class="badge ${k}">${stages[k] || statuses[k]}</span>`;
+const options = (obj) =>
+  Object.entries(obj)
+    .map(([key, value]) => `<option value="${key}">${value}</option>`)
+    .join('');
+const pages = {
+  home: ['layout-dashboard', 'Tổng quan'],
+  orders: ['package', 'Vận đơn'],
+  ledger: ['wallet', 'Sổ thu hộ'],
+  reports: ['arrow-left-right', 'Đối soát'],
+  history: ['history', 'Lịch sử'],
+};
+let page,
+  orders = [],
+  ledger = [],
+  reports = [],
+  report,
+  period = 7,
+  index = 0,
+  query = '',
+  filter = '',
+  demo = false,
+  version = 0,
+  timer;
+async function api(path, data) {
+  const response = await fetch(
+    '/api/' + path,
+    data
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
+      : {},
+  );
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error);
+  return result;
 }
-function notify(message){
- clearTimeout(timer);$('#toast').textContent=message;$('#toast').hidden=false;
- timer=setTimeout(()=>$('#toast').hidden=true,3000);
+function notify(message) {
+  clearTimeout(timer);
+  $('#toast').textContent = message;
+  $('#toast').hidden = false;
+  timer = setTimeout(() => ($('#toast').hidden = true), 3000);
 }
-function popup(title,body){
- dialog.innerHTML=`<div class="modalhead"><h2>${title}</h2>${btn('close','', 'x','square')}</div>${body}<div role="alert"></div>`;
- dialog.querySelector('.square').ariaLabel='Đóng';
- if(!dialog.open)dialog.showModal();
+function popup(title, body) {
+  dialog.innerHTML = `<div class="modalhead"><h2>${title}</h2>${btn('close', '', 'x', 'square')}</div>${body}<div role="alert"></div>`;
+  dialog.querySelector('.square').ariaLabel = 'Đóng';
+  if (!dialog.open) dialog.showModal();
 }
-const title=(name,sub,actions)=>`<div class="title"><div><h1>${name}</h1><p>${sub}</p></div><div class="row">${actions}</div></div>`;
-const createOrder=()=>btn('newOrder','Tạo vận đơn','plus','primary');
-const createReport=()=>btn('newReport','Tạo phiên','plus','primary');
-function tile(label,value,ico,color,foot=''){
- return `<div class="tile"><div class="row"><i class="${color}">${icon(ico)}</i>${label}</div><strong>${value}</strong>${foot?`<small>${foot}</small>`:''}</div>`;
+const title = (name, sub, actions) =>
+  `<div class="title"><div><h1>${name}</h1><p>${sub}</p></div><div class="row">${actions}</div></div>`;
+const createOrder = () => btn('newOrder', 'Tạo vận đơn', 'plus', 'primary');
+const createReport = () => btn('newReport', 'Tạo phiên', 'plus', 'primary');
+function tile(label, value, ico, color, foot = '') {
+  return `<div class="tile"><div class="row"><i class="${color}">${icon(ico)}</i>${label}</div><strong>${value}</strong>${foot ? `<small>${foot}</small>` : ''}</div>`;
 }
-function chart(){
- const days=Array.from({length:period},(_,i)=>day(period-1-i));
- const series=['created','updated'].map(k=>days.map(d=>orders.filter(o=>o[k]===d&&(k==='created'||o.status==='delivered')).length));
- const step=Math.max(1,Math.ceil(Math.max(...series.flat())/4));
- const x=i=>34+i*528/(period-1),y=n=>175-n*38/step;
- const grid=Array.from({length:5},(_,i)=>`<path stroke="#e5e8f0" stroke-dasharray="4 4" d="M34 ${y(i*step)}H562"/><text x="4" y="${y(i*step)+4}">${i*step}</text>`).join('');
- const lines=series.map((data,k)=>{
-   const color=['#574eed','#0eb491'][k];
-   const path=data.reduce((s,n,i)=>i?s+` C${x(i-.55)} ${y(data[i-1])} ${x(i-.45)} ${y(n)} ${x(i)} ${y(n)}`:`M34 ${y(n)}`,'');
-   return `<linearGradient id="g${k}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".15"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient><path d="${path}V175H34Z" fill="url(#g${k})"/><path d="${path}" stroke="${color}" stroke-width="3" fill="none"/>${data.map((n,i)=>`<circle cx="${x(i)}" cy="${y(n)}" r="4" fill="${color}" stroke="white" stroke-width="2"><title>${date(days[i])} · ${k?'Đã giao':'Đơn tạo'}: ${n}</title></circle>`).join('')}`;
- }).join('');
- return `<article><div class="spread"><h2>Biến động vận đơn</h2><select id="period" aria-label="Khoảng thời gian"><option value="7">7 ngày qua</option><option value="14" ${period===14?'selected':''}>14 ngày qua</option></select></div><div class="legend"><span>Đơn tạo mới</span><span>Đã giao</span></div><svg class="chart" viewBox="0 0 585 210">${grid}${lines}${days.map((d,i)=>`<text x="${x(i)}" y="203" text-anchor="middle">${date(d).slice(0,5)}</text>`).join('')}</svg></article>`;
+function chart() {
+  const days = Array.from({ length: period }, (_, i) => day(period - 1 - i));
+  const series = ['created', 'updated'].map((k) =>
+    days.map(
+      (d) => orders.filter((o) => o[k] === d && (k === 'created' || o.status === 'delivered')).length,
+    ),
+  );
+  const step = Math.max(1, Math.ceil(Math.max(...series.flat()) / 4));
+  const x = (i) => 34 + (i * 528) / (period - 1),
+    y = (n) => 175 - (n * 38) / step;
+  const grid = Array.from(
+    { length: 5 },
+    (_, i) =>
+      `<path stroke="#e5e8f0" stroke-dasharray="4 4" d="M34 ${y(i * step)}H562"/><text x="4" y="${y(i * step) + 4}">${i * step}</text>`,
+  ).join('');
+  const lines = series
+    .map((data, k) => {
+      const color = ['#574eed', '#0eb491'][k];
+      const path = data.reduce(
+        (s, n, i) =>
+          i
+            ? s + ` C${x(i - 0.55)} ${y(data[i - 1])} ${x(i - 0.45)} ${y(n)} ${x(i)} ${y(n)}`
+            : `M34 ${y(n)}`,
+        '',
+      );
+      return `<linearGradient id="g${k}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".15"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient><path d="${path}V175H34Z" fill="url(#g${k})"/><path d="${path}" stroke="${color}" stroke-width="3" fill="none"/>${data.map((n, i) => `<circle cx="${x(i)}" cy="${y(n)}" r="4" fill="${color}" stroke="white" stroke-width="2"><title>${date(days[i])} · ${k ? 'Đã giao' : 'Đơn tạo'}: ${n}</title></circle>`).join('')}`;
+    })
+    .join('');
+  return `<article><div class="spread"><h2>Biến động vận đơn</h2><select id="period" aria-label="Khoảng thời gian"><option value="7">7 ngày qua</option><option value="14" ${period === 14 ? 'selected' : ''}>14 ngày qua</option></select></div><div class="legend"><span>Đơn tạo mới</span><span>Đã giao</span></div><svg class="chart" viewBox="0 0 585 210">${grid}${lines}${days.map((d, i) => `<text x="${x(i)}" y="203" text-anchor="middle">${date(d).slice(0, 5)}</text>`).join('')}</svg></article>`;
 }
-function donut(){
- let total=0;
- const groups=[['delivered','#14b896'],['shipping','#594fee'],['pending','#f9b344'],['returned','#fa7284'],['cancelled','#adb5c5']];
- const parts=groups.map(([key,c])=>{
-   const n=orders.filter(x=>x.status===key).length;
-   const start=total;total+=n*100/(orders.length||1);
-   return {n,c,key,arc:`${c} ${start}% ${Math.max(start,total-.65)}%,white ${Math.max(start,total-.65)}% ${total}%`};
- });
- return `<article class="distribution"><h2>Trạng thái vận đơn</h2><div class="ring" style="background:${total?'conic-gradient('+parts.map(x=>x.arc).join(',')+')':'#eee'}"><div><b>${orders.length}</b>Vận đơn</div></div><div class="keys">${parts.map(x=>`<div><em style="background:${x.c}"></em>${stages[x.key]}<b>${x.n}</b></div>`).join('')}</div></article>`;
+function donut() {
+  let total = 0;
+  const groups = [
+    ['delivered', '#14b896'],
+    ['shipping', '#594fee'],
+    ['pending', '#f9b344'],
+    ['returned', '#fa7284'],
+    ['cancelled', '#adb5c5'],
+  ];
+  const parts = groups.map(([key, c]) => {
+    const n = orders.filter((x) => x.status === key).length;
+    const start = total;
+    total += (n * 100) / (orders.length || 1);
+    return {
+      n,
+      c,
+      key,
+      arc: `${c} ${start}% ${Math.max(start, total - 0.65)}%,white ${Math.max(start, total - 0.65)}% ${total}%`,
+    };
+  });
+  return `<article class="distribution"><h2>Trạng thái vận đơn</h2><div class="ring" style="background:${total ? 'conic-gradient(' + parts.map((x) => x.arc).join(',') + ')' : '#eee'}"><div><b>${orders.length}</b>Vận đơn</div></div><div class="keys">${parts.map((x) => `<div><em style="background:${x.c}"></em>${stages[x.key]}<b>${x.n}</b></div>`).join('')}</div></article>`;
 }
-function home(){
- const count=s=>orders.filter(o=>o.status===s).length;
- return title('Tổng quan vận hành','Theo dõi vận đơn và dòng tiền thu hộ.',createOrder())+
- `<div class="tiles">${tile('Tổng vận đơn',orders.length,'package','violet')}${tile('Đang giao',count('shipping'),'truck','blue')}${tile('Đã giao',count('delivered'),'circle-check','green')}${tile('COD đã giao',money(ledger.reduce((s,x)=>s+x.amount,0)),'wallet','orange')}</div><div class="graphs">${chart()}${donut()}</div>
- <article class="list"><div class="bar"><h2>Vận đơn gần đây</h2><a href="#orders">Xem tất cả ${icon('arrow-right')}</a></div>${orderTable(orders.slice(0,5))}</article>`;
+function home() {
+  const count = (s) => orders.filter((o) => o.status === s).length;
+  return (
+    title('Tổng quan vận hành', 'Theo dõi vận đơn và dòng tiền thu hộ.', createOrder()) +
+    `<div class="tiles">${tile('Tổng vận đơn', orders.length, 'package', 'violet')}${tile('Đang giao', count('shipping'), 'truck', 'blue')}${tile('Đã giao', count('delivered'), 'circle-check', 'green')}${tile('COD đã giao', money(ledger.reduce((s, x) => s + x.amount, 0)), 'wallet', 'orange')}</div><div class="graphs">${chart()}${donut()}</div>
+ <article class="list"><div class="bar"><h2>Vận đơn gần đây</h2><a href="#orders">Xem tất cả ${icon('arrow-right')}</a></div>${orderTable(orders.slice(0, 5))}</article>`
+  );
 }
-const table=(headers,body)=>body?`<div class="scroll"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`:'<div class="empty">Chưa có dữ liệu phù hợp.</div>';
-const link=(action,text)=>btn(action,esc(text),'','text');
-const orderTable=items=>table(['Mã vận đơn','Người nhận','Điểm đến','COD','Trạng thái','Ngày tạo'],items.map(o=>`<tr><td>${link('order:'+o.ref,o.ref)}</td><td>${esc(o.recipient)}</td><td class="cut">${esc(o.address)}</td><td>${money(o.cod)}</td><td>${badge(o.status)}</td><td>${date(o.created)}</td></tr>`).join(''));
-function panel(label,choices){
- return `<article class="list"><div class="bar"><h2>${label}</h2><div class="row"><label class="search">${icon('search')}<input id="search" type="search" placeholder="Tìm kiếm…" aria-label="Tìm kiếm"></label>${choices?`<select id="filter" aria-label="Trạng thái"><option value="">Tất cả trạng thái</option>${options(choices)}</select>`:''}</div></div><div id="results"></div></article>`;
+const table = (headers, body) =>
+  body
+    ? `<div class="scroll"><table><thead><tr>${headers.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`
+    : '<div class="empty">Chưa có dữ liệu phù hợp.</div>';
+const link = (action, text) => btn(action, esc(text), '', 'text');
+const orderTable = (items) =>
+  table(
+    ['Mã vận đơn', 'Người nhận', 'Điểm đến', 'COD', 'Trạng thái', 'Ngày tạo'],
+    items
+      .map(
+        (o) =>
+          `<tr><td>${link('order:' + o.ref, o.ref)}</td><td>${esc(o.recipient)}</td><td class="cut">${esc(o.address)}</td><td>${money(o.cod)}</td><td>${badge(o.status)}</td><td>${date(o.created)}</td></tr>`,
+      )
+      .join(''),
+  );
+function panel(label, choices) {
+  return `<article class="list"><div class="bar"><h2>${label}</h2><div class="row"><label class="search">${icon('search')}<input id="search" type="search" placeholder="Tìm kiếm…" aria-label="Tìm kiếm"></label>${choices ? `<select id="filter" aria-label="Trạng thái"><option value="">Tất cả trạng thái</option>${options(choices)}</select>` : ''}</div></div><div id="results"></div></article>`;
 }
-function labelCells(){
- for(const table of document.querySelectorAll('table')){
-   const headers=Array.from(table.querySelectorAll('th'),el=>el.textContent);
-   for(const row of table.tBodies[0].rows)Array.from(row.cells).forEach((cell,i)=>cell.dataset.label=headers[i]);
- }
+function labelCells() {
+  for (const table of document.querySelectorAll('table')) {
+    const headers = Array.from(table.querySelectorAll('th'), (el) => el.textContent);
+    for (const row of table.tBodies[0].rows)
+      Array.from(row.cells).forEach((cell, i) => (cell.dataset.label = headers[i]));
+  }
 }
-function renderList(){
- queueMicrotask(labelCells);
- const textMatch=s=>s.toLowerCase().includes(query.toLowerCase().trim());
- let list,render;
- if(page==='orders'){
-   list=orders.filter(o=>(!filter||filter===o.status)&&textMatch([o.ref,o.recipient,o.phone,o.address,o.driver].join(' ')));
-   render=orderTable;
- }else if(page==='reports'){
-   list=report.rows.filter(r=>(!filter||filter===r.status||filter==='open'&&!['matched','manual'].includes(r.status))&&textMatch([r.ref,...r.ledger.concat(r.bank).flatMap(x=>[x.reference,x.description])].join(' ')));
-   render=items=>table(['Mã tham chiếu','Sổ nội bộ','Sao kê','Chênh lệch','Trạng thái',''],items.map(r=>`<tr><td>${link('detail:'+report.rows.indexOf(r),r.ref)}${r.status==='manual'?'<small>'+esc(r.bank[0].reference)+'</small>':''}</td><td>${r.ledger.length?money(r.left):'—'}</td><td>${r.bank.length?money(r.right):'—'}</td><td class="${r.delta?'warn':''}">${money(r.delta)}</td><td>${badge(r.status)}</td><td>${btn('detail:'+report.rows.indexOf(r),'Chi tiết','chevron-right','text')}</td></tr>`).join(''));
- }else if(page==='ledger'){
-   list=ledger.filter(o=>textMatch(o.reference));
-   render=items=>table(['Mã vận đơn','Ngày giao','Tiền thu hộ'],items.map(o=>`<tr><td>${link('order:'+o.reference,o.reference)}</td><td>${date(o.date)}</td><td>${money(o.amount)}</td></tr>`).join(''));
- }else{
-   list=reports.filter(r=>textMatch(r.name));
-   render=items=>table(['Phiên','Thời gian tạo',''],items.map(r=>`<tr><td>${esc(r.name)}</td><td>${new Date(r.created).toLocaleString('vi-VN')}</td><td><a href="#reports/${r.id}">Xem kết quả →</a></td></tr>`).join(''));
- }
- const end=Math.ceil(list.length/10);
- $('#results').innerHTML=render(list.slice(index*10,index*10+10))+`<footer>${list.length} kết quả ${end>1?`<div class="row">${index?btn('prev','Trước'):''} ${index+1} / ${end} ${index<end-1?btn('next','Sau'):''}</div>`:''}</footer>`;
+function renderList() {
+  queueMicrotask(labelCells);
+  const textMatch = (s) => s.toLowerCase().includes(query.toLowerCase().trim());
+  let list, render;
+  if (page === 'orders') {
+    list = orders.filter(
+      (o) =>
+        (!filter || filter === o.status) &&
+        textMatch([o.ref, o.recipient, o.phone, o.address, o.driver].join(' ')),
+    );
+    render = orderTable;
+  } else if (page === 'reports') {
+    list = report.rows.filter(
+      (r) =>
+        (!filter ||
+          filter === r.status ||
+          (filter === 'open' && !['matched', 'manual'].includes(r.status))) &&
+        textMatch(
+          [r.ref, ...r.ledger.concat(r.bank).flatMap((x) => [x.reference, x.description])].join(' '),
+        ),
+    );
+    render = (items) =>
+      table(
+        ['Mã tham chiếu', 'Sổ nội bộ', 'Sao kê', 'Chênh lệch', 'Trạng thái', ''],
+        items
+          .map(
+            (r) =>
+              `<tr><td>${link('detail:' + report.rows.indexOf(r), r.ref)}${r.status === 'manual' ? '<small>' + esc(r.bank[0].reference) + '</small>' : ''}</td><td>${r.ledger.length ? money(r.left) : '—'}</td><td>${r.bank.length ? money(r.right) : '—'}</td><td class="${r.delta ? 'warn' : ''}">${money(r.delta)}</td><td>${badge(r.status)}</td><td>${btn('detail:' + report.rows.indexOf(r), 'Chi tiết', 'chevron-right', 'text')}</td></tr>`,
+          )
+          .join(''),
+      );
+  } else if (page === 'ledger') {
+    list = ledger.filter((o) => textMatch(o.reference));
+    render = (items) =>
+      table(
+        ['Mã vận đơn', 'Ngày giao', 'Tiền thu hộ'],
+        items
+          .map(
+            (o) =>
+              `<tr><td>${link('order:' + o.reference, o.reference)}</td><td>${date(o.date)}</td><td>${money(o.amount)}</td></tr>`,
+          )
+          .join(''),
+      );
+  } else {
+    list = reports.filter((r) => textMatch(r.name));
+    render = (items) =>
+      table(
+        ['Phiên', 'Thời gian tạo', ''],
+        items
+          .map(
+            (r) =>
+              `<tr><td>${esc(r.name)}</td><td>${new Date(r.created).toLocaleString('vi-VN')}</td><td><a href="#reports/${r.id}">Xem kết quả →</a></td></tr>`,
+          )
+          .join(''),
+      );
+  }
+  const end = Math.ceil(list.length / 10);
+  $('#results').innerHTML =
+    render(list.slice(index * 10, index * 10 + 10)) +
+    `<footer>${list.length} kết quả ${end > 1 ? `<div class="row">${index ? btn('prev', 'Trước') : ''} ${index + 1} / ${end} ${index < end - 1 ? btn('next', 'Sau') : ''}</div>` : ''}</footer>`;
 }
-function reconciliation(){
- const head=title('Đối soát dòng tiền',report?esc(report.name)+' · '+new Date(report.created).toLocaleString('vi-VN'):'Đối chiếu tiền thu hộ với sao kê ngân hàng.',(report?btn('export','Xuất CSV','download'):'')+createReport());
- if(!report)return head+'<article class="empty"><h2>Chưa có phiên đối soát</h2><p>Tạo phiên với sổ thu hộ hoặc nhập hai tệp CSV.</p></article>';
- const {matched,open,absolute}=summary(report.rows);
- return head+`<div class="tiles">${tile('Sổ nội bộ',money(report.totals.ledger),'book-open','violet')}${tile('Sao kê',money(report.totals.bank),'landmark','blue')}${tile('Chênh lệch ròng',money(report.totals.delta),'scale','orange','Tổng lệch tuyệt đối: '+money(absolute))}${tile('Cần kiểm tra',open,'scan-search','rose',matched+' nhóm đã khớp')}</div>`+panel('Chi tiết đối soát',{open:'Cần kiểm tra',...statuses});
+function reconciliation() {
+  const head = title(
+    'Đối soát dòng tiền',
+    report
+      ? esc(report.name) + ' · ' + new Date(report.created).toLocaleString('vi-VN')
+      : 'Đối chiếu tiền thu hộ với sao kê ngân hàng.',
+    (report ? btn('export', 'Xuất CSV', 'download') : '') + createReport(),
+  );
+  if (!report)
+    return (
+      head +
+      '<article class="empty"><h2>Chưa có phiên đối soát</h2><p>Tạo phiên với sổ thu hộ hoặc nhập hai tệp CSV.</p></article>'
+    );
+  const { matched, open, absolute } = summary(report.rows);
+  return (
+    head +
+    `<div class="tiles">${tile('Sổ nội bộ', money(report.totals.ledger), 'book-open', 'violet')}${tile('Sao kê', money(report.totals.bank), 'landmark', 'blue')}${tile('Chênh lệch ròng', money(report.totals.delta), 'scale', 'orange', 'Tổng lệch tuyệt đối: ' + money(absolute))}${tile('Cần kiểm tra', open, 'scan-search', 'rose', matched + ' nhóm đã khớp')}</div>` +
+    panel('Chi tiết đối soát', { open: 'Cần kiểm tra', ...statuses })
+  );
 }
 
-async function load(){
- const revision=++version;
- const [route,id]=location.hash.slice(1).split('/');
- const key=Object.hasOwn(pages,route)?route:'home';
- try{
-  const data=await Promise.all(['orders','ledger','reports','config'].map(path=>api(path)));
-  const current=key==='reports'&&data[2].length?await api('reports/'+(id||data[2][0].id)):null;
-  if(revision!==version)return;
-  [orders,ledger,reports]=data;
-  demo=data[3].demo;report=current;page=key;
-  filter=query='';index=0;
-  $('nav').innerHTML=Object.entries(pages).map(([k,[i,label]])=>
-   (k==='home'?'<small>Vận hành</small>':k==='ledger'?'<small>Tài chính</small>':'')+
-   `<a href="#${k}" class="${key===k?'active':''}">${icon(i)}${label}</a>`).join('');
-  $('#workspace').innerHTML=`<strong>${demo?'Dữ liệu mẫu':'Sổ làm việc'}</strong><p>${demo?'Tách riêng với sổ làm việc.':'Lưu trên máy tính này.'}</p><a href="http://127.0.0.1:${Number(location.port)+(demo?-1:1)}" target="_blank" rel="noopener">${demo?'Mở sổ làm việc':'Mở bản mẫu'} ${icon('arrow-up-right')}</a>`;
-  $('#crumb').innerHTML=`<span>Flowship</span>${icon('chevron-right')}${pages[key][1]} ${demo?'<b class="demo">Dữ liệu mẫu</b>':''}`;
-  if(key==='home'){root.innerHTML=home(); labelCells();}
-  if(key==='orders')root.innerHTML=title('Quản lý vận đơn','Nhấn mã vận đơn để cập nhật tiến trình giao hàng.',createOrder())+panel('Danh sách vận đơn',stages);
-  if(key==='ledger')root.innerHTML=title('Sổ thu hộ COD','Các khoản dự kiến từ đơn đã giao, chưa trừ phí.',btn('ledgerCsv','Xuất sổ','download')+createReport())+panel('Sổ thu hộ · '+money(ledger.reduce((s,x)=>s+x.amount,0)));
-  if(key==='history')root.innerHTML=title('Lịch sử đối soát','Mở lại kết quả và các cặp đã xác nhận.',createReport())+panel('Các phiên đã lưu');
-  if(key==='reports')root.innerHTML=reconciliation();
-  if($('#results'))renderList();
- }catch(e){root.innerHTML='<p class="warn">'+esc(e.message)+'</p>'}
+async function load() {
+  const revision = ++version;
+  const [route, id] = location.hash.slice(1).split('/');
+  const key = Object.hasOwn(pages, route) ? route : 'home';
+  try {
+    const data = await Promise.all(['orders', 'ledger', 'reports', 'config'].map((path) => api(path)));
+    const current =
+      key === 'reports' && data[2].length ? await api('reports/' + (id || data[2][0].id)) : null;
+    if (revision !== version) return;
+    [orders, ledger, reports] = data;
+    demo = data[3].demo;
+    report = current;
+    page = key;
+    filter = query = '';
+    index = 0;
+    $('nav').innerHTML = Object.entries(pages)
+      .map(
+        ([k, [i, label]]) =>
+          (k === 'home' ? '<small>Vận hành</small>' : k === 'ledger' ? '<small>Tài chính</small>' : '') +
+          `<a href="#${k}" class="${key === k ? 'active' : ''}">${icon(i)}${label}</a>`,
+      )
+      .join('');
+    $('#workspace').innerHTML =
+      `<strong>${demo ? 'Dữ liệu mẫu' : 'Sổ làm việc'}</strong><p>${demo ? 'Tách riêng với sổ làm việc.' : 'Lưu trên máy tính này.'}</p><a href="http://127.0.0.1:${Number(location.port) + (demo ? -1 : 1)}" target="_blank" rel="noopener">${demo ? 'Mở sổ làm việc' : 'Mở bản mẫu'} ${icon('arrow-up-right')}</a>`;
+    $('#crumb').innerHTML =
+      `<span>Flowship</span>${icon('chevron-right')}${pages[key][1]} ${demo ? '<b class="demo">Dữ liệu mẫu</b>' : ''}`;
+    if (key === 'home') {
+      root.innerHTML = home();
+      labelCells();
+    }
+    if (key === 'orders')
+      root.innerHTML =
+        title('Quản lý vận đơn', 'Nhấn mã vận đơn để cập nhật tiến trình giao hàng.', createOrder()) +
+        panel('Danh sách vận đơn', stages);
+    if (key === 'ledger')
+      root.innerHTML =
+        title(
+          'Sổ thu hộ COD',
+          'Các khoản dự kiến từ đơn đã giao, chưa trừ phí.',
+          btn('ledgerCsv', 'Xuất sổ', 'download') + createReport(),
+        ) + panel('Sổ thu hộ · ' + money(ledger.reduce((s, x) => s + x.amount, 0)));
+    if (key === 'history')
+      root.innerHTML =
+        title('Lịch sử đối soát', 'Mở lại kết quả và các cặp đã xác nhận.', createReport()) +
+        panel('Các phiên đã lưu');
+    if (key === 'reports') root.innerHTML = reconciliation();
+    if ($('#results')) renderList();
+  } catch (e) {
+    root.innerHTML = '<p class="warn">' + esc(e.message) + '</p>';
+  }
 }
-function orderForm(){
- popup('Tạo vận đơn',`<form id="shipment">
+function orderForm() {
+  popup(
+    'Tạo vận đơn',
+    `<form id="shipment">
  <label>Người nhận<input required maxlength="100" name="recipient"></label>
  <label>Số điện thoại<input type="tel" pattern="0[0-9]{9}" placeholder="10 chữ số" name="phone" required></label>
  <label>Địa chỉ giao hàng<input required maxlength="200" name="address"></label>
  <label>Nhân viên giao hàng<input required maxlength="100" name="driver"></label>
  <label>Thu hộ COD (VND)<input name="cod" type="number" min="0" max="999999999999" required value="0"></label>
- <button class="primary">Lưu vận đơn</button></form>`);
+ <button class="primary">Lưu vận đơn</button></form>`,
+  );
 }
-function reportForm(){
- popup('Tạo phiên đối soát',`<form id="import">
+function reportForm() {
+  popup(
+    'Tạo phiên đối soát',
+    `<form id="import">
  <label>Tên phiên<input name="name" maxlength="100" required value="COD ${date(day(0))}"></label>
  <label>Nguồn sổ nội bộ<select name="source"><option value="orders">Đơn đã giao · ${ledger.length} khoản COD</option><option value="csv">Nhập tệp CSV</option></select></label>
  <div id="range" class="row"><label>Từ ngày<input type="date" name="from"></label><label>Đến ngày<input type="date" name="to"></label></div>
@@ -143,91 +309,169 @@ function reportForm(){
  <label>Sao kê ngân hàng<input name="bank" type="file" accept=".csv" required></label>
  <p>CSV UTF-8, phân cách bằng dấu phẩy. Cột date (YYYY-MM-DD), reference (mã), amount (VND, chi ghi âm), description (tùy chọn). Chọn cùng kỳ và tài khoản.</p>
  <div class="row"><a href="/ledger.csv" download>Sổ mẫu ↓</a><a href="/bank.csv" download>Sao kê mẫu ↓</a></div>
- <button class="primary">Chạy đối soát</button></form>`);
+ <button class="primary">Chạy đối soát</button></form>`,
+  );
 }
-function orderDetail(ref){
- const o=orders.find(item=>item.ref===ref);
- const labels={shipping:'Bắt đầu giao',delivered:'Xác nhận đã giao',returned:'Hoàn hàng',cancelled:'Hủy đơn'};
- popup(ref,`${badge(o.status)}<dl>${Object.entries({'Người nhận':o.recipient,'Điện thoại':o.phone,'Địa chỉ':o.address,'Nhân viên':o.driver,'COD':money(o.cod),'Cập nhật':date(o.updated)}).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
- <div class="row">${(moves[o.status]||[]).map((s,i)=>btn('move:'+ref+':'+s,labels[s],'',i?'':'primary')).join('')}</div>`);
+function orderDetail(ref) {
+  const o = orders.find((item) => item.ref === ref);
+  const labels = {
+    shipping: 'Bắt đầu giao',
+    delivered: 'Xác nhận đã giao',
+    returned: 'Hoàn hàng',
+    cancelled: 'Hủy đơn',
+  };
+  popup(
+    ref,
+    `${badge(o.status)}<dl>${Object.entries({
+      'Người nhận': o.recipient,
+      'Điện thoại': o.phone,
+      'Địa chỉ': o.address,
+      'Nhân viên': o.driver,
+      COD: money(o.cod),
+      'Cập nhật': date(o.updated),
+    })
+      .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`)
+      .join('')}</dl>
+ <div class="row">${(moves[o.status] || []).map((s, i) => btn('move:' + ref + ':' + s, labels[s], '', i ? '' : 'primary')).join('')}</div>`,
+  );
 }
-function detail(i){
- const r=report.rows[i];
- const entries=(name,items)=>`<h3>${name}</h3>${items.map(x=>`<div class="entry"><b>${esc(x.reference)}</b> · ${date(x.date)} · ${money(x.amount)}<p>${esc(x.description)}</p></div>`).join('')||'<p>Không có dòng tương ứng.</p>'}`;
- const left=r.status==='ledgerOnly';
- const possible=report.rows.map((x,j)=>({x,j})).filter(({x})=>left?eligible(r,x):eligible(x,r));
- popup('Chi tiết đối soát',badge(r.status)+entries('Sổ nội bộ',r.ledger)+entries('Sao kê ngân hàng',r.bank)+
-  (r.confirmed?'<p>Đã xác nhận '+new Date(r.confirmed).toLocaleString('vi-VN')+'</p>':'')+
-  (possible.length?`<form id="pair" data-index="${i}"><label>Gợi ý cùng số tiền, lệch tối đa 3 ngày<select name="candidate" required>${possible.length>1?'<option value="">Chọn giao dịch</option>':''}${possible.map(({x,j})=>{
-   const item=left?x.bank[0]:x.ledger[0];return `<option value="${j}">${esc(x.ref)} · ${date(item.date)} · ${money(item.amount)} · ${esc(item.description)}</option>`;
-  }).join('')}</select></label><button class="primary">Xác nhận ghép</button></form>`:
-  ['ledgerOnly','bankOnly'].includes(r.status)?'<p>Không có giao dịch đủ điều kiện ghép.</p>':''));
+function detail(i) {
+  const r = report.rows[i];
+  const entries = (name, items) =>
+    `<h3>${name}</h3>${items.map((x) => `<div class="entry"><b>${esc(x.reference)}</b> · ${date(x.date)} · ${money(x.amount)}<p>${esc(x.description)}</p></div>`).join('') || '<p>Không có dòng tương ứng.</p>'}`;
+  const left = r.status === 'ledgerOnly';
+  const possible = report.rows
+    .map((x, j) => ({ x, j }))
+    .filter(({ x }) => (left ? eligible(r, x) : eligible(x, r)));
+  popup(
+    'Chi tiết đối soát',
+    badge(r.status) +
+      entries('Sổ nội bộ', r.ledger) +
+      entries('Sao kê ngân hàng', r.bank) +
+      (r.confirmed ? '<p>Đã xác nhận ' + new Date(r.confirmed).toLocaleString('vi-VN') + '</p>' : '') +
+      (possible.length
+        ? `<form id="pair" data-index="${i}"><label>Gợi ý cùng số tiền, lệch tối đa 3 ngày<select name="candidate" required>${possible.length > 1 ? '<option value="">Chọn giao dịch</option>' : ''}${possible
+            .map(({ x, j }) => {
+              const item = left ? x.bank[0] : x.ledger[0];
+              return `<option value="${j}">${esc(x.ref)} · ${date(item.date)} · ${money(item.amount)} · ${esc(item.description)}</option>`;
+            })
+            .join('')}</select></label><button class="primary">Xác nhận ghép</button></form>`
+        : ['ledgerOnly', 'bankOnly'].includes(r.status)
+          ? '<p>Không có giao dịch đủ điều kiện ghép.</p>'
+          : ''),
+  );
 }
-function download(name,content){
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
- a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+function download(name, content) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+  a.download = name + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
-function fail(e){if(dialog.open)dialog.querySelector('[role=alert]').textContent=e.message;else notify(e.message)}
-document.addEventListener('click',async e=>{
- const target=e.target.closest('[data-action]');
- if(!target)return;
- const [action,id,state]=target.dataset.action.split(':');
- try{
-  if(action==='close')dialog.close();
-  if(action==='newOrder')orderForm();
-  if(action==='newReport')reportForm();
-  if(action==='order')orderDetail(id);
-  if(action==='detail')detail(id);
-  if(action==='move'){
-   target.disabled=true;
-   await api('orders/'+id,{status:state});
-   await load();
-   if(state==='shipping')orderDetail(id);else dialog.close();
-   notify('Đã cập nhật '+id);
+function fail(e) {
+  if (dialog.open) dialog.querySelector('[role=alert]').textContent = e.message;
+  else notify(e.message);
+}
+document.addEventListener('click', async (e) => {
+  const target = e.target.closest('[data-action]');
+  if (!target) return;
+  const [action, id, state] = target.dataset.action.split(':');
+  try {
+    if (action === 'close') dialog.close();
+    if (action === 'newOrder') orderForm();
+    if (action === 'newReport') reportForm();
+    if (action === 'order') orderDetail(id);
+    if (action === 'detail') detail(id);
+    if (action === 'move') {
+      target.disabled = true;
+      await api('orders/' + id, { status: state });
+      await load();
+      if (state === 'shipping') orderDetail(id);
+      else dialog.close();
+      notify('Đã cập nhật ' + id);
+    }
+    if (action === 'prev' || action === 'next') {
+      index += action === 'next' ? 1 : -1;
+      renderList();
+    }
+    if (action === 'export') download('doi-soat-' + report.id, exportCsv(report.rows));
+    if (action === 'ledgerCsv')
+      download(
+        'so-cod',
+        ['date,reference,amount', ...ledger.map((o) => [o.date, o.reference, o.amount].join(','))].join(
+          '\n',
+        ),
+      );
+  } catch (err) {
+    target.disabled = false;
+    fail(err);
   }
-  if(action==='prev'||action==='next'){index+=action==='next'?1:-1;renderList()}
-  if(action==='export')download('doi-soat-'+report.id,exportCsv(report.rows));
-  if(action==='ledgerCsv')download('so-cod',['date,reference,amount',...ledger.map(o=>[o.date,o.reference,o.amount].join(','))].join('\n'));
- }catch(err){target.disabled=false;fail(err)}
 });
-document.addEventListener('input',e=>{
- if(e.target.id==='search'){query=e.target.value;index=0;renderList()}
-});
-document.addEventListener('change',e=>{
- const el=e.target;
- if(el.id==='filter'){filter=el.value;index=0;renderList()}
- if(el.id==='period'){period=Number(el.value);root.innerHTML=home();labelCells()}
- if(el.name==='source'){
-   const external=el.value==='csv';
-   $('#range').hidden=external;$('#external').hidden=!external;
-   $('[name=ledger]').required=external;
- }
-});
-dialog.addEventListener('submit',async e=>{
- e.preventDefault();
- const f=e.target, data=Object.fromEntries(new FormData(f));
- const submit=f.querySelector('button');
- submit.disabled=true;
- try{
-  let destination;
-  if(f.id==='shipment'){
-    await api('orders',{...data,cod:Number(data.cod)});
-    destination='orders';
-  }else if(f.id==='import'){
-    if(data.source==='orders'&&data.from&&data.to&&data.from>data.to)throw Error('Ngày kết thúc phải từ ngày bắt đầu.');
-    if(data.bank.size+data.ledger.size>6*1024*1024)throw Error('Tổng dữ liệu quá 6 MB.');
-    const created=await api('reports',{...data,bank:await data.bank.text(),ledger:await data.ledger.text()});
-    destination='reports/'+created.id;
-  }else{
-    const a=report.rows[f.dataset.index],b=report.rows[data.candidate];
-    const [left,right]=a.status==='ledgerOnly'?[a.ref,b.ref]:[b.ref,a.ref];
-    await api('reports/'+report.id+'/pairs',{left,right});
-    destination='reports/'+report.id;
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'search') {
+    query = e.target.value;
+    index = 0;
+    renderList();
   }
+});
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.id === 'filter') {
+    filter = el.value;
+    index = 0;
+    renderList();
+  }
+  if (el.id === 'period') {
+    period = Number(el.value);
+    root.innerHTML = home();
+    labelCells();
+  }
+  if (el.name === 'source') {
+    const external = el.value === 'csv';
+    $('#range').hidden = external;
+    $('#external').hidden = !external;
+    $('[name=ledger]').required = external;
+  }
+});
+dialog.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target,
+    data = Object.fromEntries(new FormData(f));
+  const submit = f.querySelector('button');
+  submit.disabled = true;
+  try {
+    let destination;
+    if (f.id === 'shipment') {
+      await api('orders', { ...data, cod: Number(data.cod) });
+      destination = 'orders';
+    } else if (f.id === 'import') {
+      if (data.source === 'orders' && data.from && data.to && data.from > data.to)
+        throw Error('Ngày kết thúc phải từ ngày bắt đầu.');
+      if (data.bank.size + data.ledger.size > 6 * 1024 * 1024) throw Error('Tổng dữ liệu quá 6 MB.');
+      const created = await api('reports', {
+        ...data,
+        bank: await data.bank.text(),
+        ledger: await data.ledger.text(),
+      });
+      destination = 'reports/' + created.id;
+    } else {
+      const a = report.rows[f.dataset.index],
+        b = report.rows[data.candidate];
+      const [left, right] = a.status === 'ledgerOnly' ? [a.ref, b.ref] : [b.ref, a.ref];
+      await api('reports/' + report.id + '/pairs', { left, right });
+      destination = 'reports/' + report.id;
+    }
+    dialog.close();
+    if (location.hash.slice(1) === destination) await load();
+    else location.hash = destination;
+  } catch (err) {
+    fail(err);
+  } finally {
+    submit.disabled = false;
+  }
+});
+window.addEventListener('hashchange', () => {
   dialog.close();
-  if(location.hash.slice(1)===destination)await load();else location.hash=destination;
- }catch(err){fail(err)}finally{submit.disabled=false}
+  load();
 });
-window.addEventListener('hashchange',()=>{dialog.close();load()});
 load();

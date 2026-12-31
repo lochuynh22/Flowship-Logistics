@@ -1,68 +1,83 @@
-import {test} from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright-core';
-import {createApp} from '../server/app.js';
-import {localDay} from '../public/rules.js';
+import { chromium } from 'playwright-core';
+import { createApp } from '../server/app.js';
+import { localDay } from '../public/rules.js';
 
-test('FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất và mở lại trên điện thoại',async t=>{
-  const server=createApp(':memory:');
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  t.after(()=>server.close());
-  const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'});
-  t.after(()=>browser.close());
-  const page=await browser.newPage();
-  const errors=[];
-  page.on('pageerror',e=>errors.push(e.message));
+test('FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất và mở lại trên điện thoại', async (t) => {
+  const server = createApp(':memory:');
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch(
+    process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' },
+  );
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
   page.setDefaultTimeout(4000);
-  const click=name=>page.getByRole('button',{name,exact:true}).click();
-  const field=name=>page.locator('dialog [name="'+name+'"]');
-  const url='http://127.0.0.1:'+server.address().port;
+  const click = (name) => page.getByRole('button', { name, exact: true }).click();
+  const field = (name) => page.locator('dialog [name="' + name + '"]');
+  const url = 'http://127.0.0.1:' + server.address().port;
   await page.goto(url);
   await click('Tạo vận đơn');
-  for(const [k,v] of Object.entries({recipient:'Phạm Minh',address:'Đà Nẵng',phone:'0912345678',driver:'An',cod:'500000'}))await field(k).fill(v);
+  for (const [k, v] of Object.entries({
+    recipient: 'Phạm Minh',
+    address: 'Đà Nẵng',
+    phone: '0912345678',
+    driver: 'An',
+    cod: '500000',
+  }))
+    await field(k).fill(v);
   await click('Lưu vận đơn');
-  await page.getByText('FS10001',{exact:true}).first().click();
+  await page.getByText('FS10001', { exact: true }).first().click();
   await click('Bắt đầu giao');
   await click('Xác nhận đã giao');
-  await page.locator('dialog').waitFor({state:'hidden'});
-  await page.getByRole('link',{name:'Đối soát',exact:true}).click();
+  await page.locator('dialog').waitFor({ state: 'hidden' });
+  await page.getByRole('link', { name: 'Đối soát', exact: true }).click();
   await click('Tạo phiên');
   await field('name').fill('COD tháng này');
-  const file=text=>({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from(text)});
+  const file = (text) => ({ name: 'bank.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
   await field('bank').setInputFiles(file('sai'));
   await click('Chạy đối soát');
-  await page.locator('dialog [role=alert]').getByText(/Sao kê/).waitFor();
-  await field('bank').setInputFiles(file('date,reference,amount\n'+localDay()+',BANK123,500000'));
+  await page
+    .locator('dialog [role=alert]')
+    .getByText(/Sao kê/)
+    .waitFor();
+  await field('bank').setInputFiles(file('date,reference,amount\n' + localDay() + ',BANK123,500000'));
   await click('Chạy đối soát');
-  await page.getByText('FS10001',{exact:true}).first().click();
+  await page.getByText('FS10001', { exact: true }).first().click();
   await click('Xác nhận ghép');
-  await page.locator('td .manual').filter({hasText:'Khớp thủ công'}).waitFor();
-  const download=page.waitForEvent('download');
+  await page.locator('td .manual').filter({ hasText: 'Khớp thủ công' }).waitFor();
+  const download = page.waitForEvent('download');
   await click('Xuất CSV');
-  assert.match((await download).suggestedFilename(),/\.csv$/);
-  await page.setViewportSize({width:390,height:844});
+  assert.match((await download).suggestedFilename(), /\.csv$/);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.getByText('BANK123',{exact:false}).first().waitFor();
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  assert.deepEqual(errors,[]);
+  await page.getByText('BANK123', { exact: false }).first().waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors, []);
 });
 
-test('FE: hai CSV, tìm và lọc lệch tiền, xem đủ cột trên màn hình 390px',async t=>{
-  const server=createApp(':memory:');
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  t.after(()=>server.close());
-  const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'});
-  t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:390,height:844}});
+test('FE: hai CSV, tìm và lọc lệch tiền, xem đủ cột trên màn hình 390px', async (t) => {
+  const server = createApp(':memory:');
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch(
+    process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' },
+  );
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(4000);
-  await page.goto('http://127.0.0.1:'+server.address().port+'/#reports');
-  await page.getByRole('button',{name:'Tạo phiên'}).click();
+  await page.goto('http://127.0.0.1:' + server.address().port + '/#reports');
+  await page.getByRole('button', { name: 'Tạo phiên' }).click();
   await page.locator('[name=source]').selectOption('csv');
-  for(const name of ['ledger','bank'])await page.locator('[name='+name+']').setInputFiles('public/'+name+'.csv');
-  await page.getByRole('button',{name:'Chạy đối soát'}).click();
+  for (const name of ['ledger', 'bank'])
+    await page.locator('[name=' + name + ']').setInputFiles('public/' + name + '.csv');
+  await page.getByRole('button', { name: 'Chạy đối soát' }).click();
   await page.locator('#filter').selectOption('mismatch');
   await page.locator('#search').fill('fs10002');
-  assert.equal(await page.locator('tbody tr').count(),1);
-  assert.match(await page.locator('tbody').innerText(),/5\.000/);
-  assert.ok(await page.locator('.scroll').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  assert.equal(await page.locator('tbody tr').count(), 1);
+  assert.match(await page.locator('tbody').innerText(), /5\.000/);
+  assert.ok(await page.locator('.scroll').evaluate((el) => el.scrollWidth <= el.clientWidth));
 });
