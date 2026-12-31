@@ -51,6 +51,11 @@ test('FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất v�
   await field('source').selectOption('orders');
   assert.ok(await field('ledger').isDisabled());
   const request = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/reports'));
+  const invalid = file('date,reference,amount\n2026-12-01,X,10');
+  invalid.buffer[invalid.buffer.indexOf('X')] = 0xff;
+  await field('bank').setInputFiles(invalid);
+  await click('Chạy đối soát');
+  await page.getByRole('alert').filter({ hasText: 'CSV UTF-8' }).waitFor();
   await field('bank').setInputFiles(file('sai'));
   await click('Chạy đối soát');
   assert.ok(!Object.hasOwn((await request).postDataJSON(), 'ledger'));
