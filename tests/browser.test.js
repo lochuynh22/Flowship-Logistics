@@ -21,6 +21,7 @@ test('FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất v�
   const url = 'http://127.0.0.1:' + server.address().port;
   await page.goto(url);
   await click('Tạo vận đơn');
+  await page.getByRole('dialog', { name: 'Tạo vận đơn' }).waitFor();
   for (const [k, v] of Object.entries({
     recipient: 'Phạm Minh',
     address: 'Đà Nẵng',
@@ -38,6 +39,7 @@ test('FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất v�
   await search.fill('pham minh');
   await page.getByText('FS10001', { exact: true }).first().click();
   await click('Bắt đầu giao');
+  await page.getByRole('dialog', { name: 'FS10001' }).locator('h2:focus').waitFor();
   await click('Xác nhận đã giao');
   await page.locator('dialog').waitFor({ state: 'hidden' });
   await page.getByRole('link', { name: 'Đối soát', exact: true }).click();
