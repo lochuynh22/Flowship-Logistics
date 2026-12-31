@@ -68,7 +68,14 @@ const orderTable=items=>table(['Mã vận đơn','Người nhận','Điểm đ�
 function panel(label,choices){
  return `<article class="list"><div class="bar"><h2>${label}</h2><div class="row"><label class="search">${icon('search')}<input id="search" type="search" placeholder="Tìm kiếm…" aria-label="Tìm kiếm"></label>${choices?`<select id="filter" aria-label="Trạng thái"><option value="">Tất cả trạng thái</option>${options(choices)}</select>`:''}</div></div><div id="results"></div></article>`;
 }
+function labelCells(){
+ for(const table of document.querySelectorAll('table')){
+   const headers=Array.from(table.querySelectorAll('th'),el=>el.textContent);
+   for(const row of table.tBodies[0].rows)Array.from(row.cells).forEach((cell,i)=>cell.dataset.label=headers[i]);
+ }
+}
 function renderList(){
+ queueMicrotask(labelCells);
  const textMatch=s=>s.toLowerCase().includes(query.toLowerCase().trim());
  let list,render;
  if(page==='orders'){
@@ -110,7 +117,7 @@ async function load(){
    `<a href="#${k}" class="${key===k?'active':''}">${icon(i)}${label}</a>`).join('');
   $('#workspace').innerHTML=`<strong>${demo?'Dữ liệu mẫu':'Sổ làm việc'}</strong><p>${demo?'Tách riêng với sổ làm việc.':'Lưu trên máy tính này.'}</p><a href="http://127.0.0.1:${Number(location.port)+(demo?-1:1)}" target="_blank" rel="noopener">${demo?'Mở sổ làm việc':'Mở bản mẫu'} ${icon('arrow-up-right')}</a>`;
   $('#crumb').innerHTML=`<span>Flowship</span>${icon('chevron-right')}${pages[key][1]} ${demo?'<b class="demo">Dữ liệu mẫu</b>':''}`;
-  if(key==='home')root.innerHTML=home();
+  if(key==='home'){root.innerHTML=home(); labelCells();}
   if(key==='orders')root.innerHTML=title('Quản lý vận đơn','Nhấn mã vận đơn để cập nhật tiến trình giao hàng.',createOrder())+panel('Danh sách vận đơn',stages);
   if(key==='ledger')root.innerHTML=title('Sổ thu hộ COD','Các khoản dự kiến từ đơn đã giao, chưa trừ phí.',btn('ledgerCsv','Xuất sổ','download')+createReport())+panel('Sổ thu hộ · '+money(ledger.reduce((s,x)=>s+x.amount,0)));
   if(key==='history')root.innerHTML=title('Lịch sử đối soát','Mở lại kết quả và các cặp đã xác nhận.',createReport())+panel('Các phiên đã lưu');
@@ -190,7 +197,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  const el=e.target;
  if(el.id==='filter'){filter=el.value;index=0;renderList()}
- if(el.id==='period'){period=Number(el.value);root.innerHTML=home()}
+ if(el.id==='period'){period=Number(el.value);root.innerHTML=home();labelCells()}
  if(el.name==='source'){
    const external=el.value==='csv';
    $('#range').hidden=external;$('#external').hidden=!external;
