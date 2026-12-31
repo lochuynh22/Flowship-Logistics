@@ -65,9 +65,10 @@ function notify(message) {
   timer = setTimeout(() => ($('#toast').hidden = true), 3000);
 }
 function popup(title, body) {
-  dialog.innerHTML = `<div class="modalhead"><h2>${title}</h2>${btn('close', '', 'x', 'square')}</div>${body}<div role="alert"></div>`;
+  dialog.innerHTML = `<div class="modalhead"><h2 id="dialog-title" tabindex="-1">${title}</h2>${btn('close', '', 'x', 'square')}</div>${body}<div role="alert"></div>`;
   dialog.querySelector('.square').ariaLabel = 'Đóng';
-  if (!dialog.open) dialog.showModal();
+  if (dialog.open) $('#dialog-title').focus();
+  else dialog.showModal();
 }
 const title = (name, sub, actions) =>
   `<div class="title"><div><h1>${name}</h1><p>${sub}</p></div><div class="row">${actions}</div></div>`;
