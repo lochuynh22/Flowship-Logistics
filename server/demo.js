@@ -61,5 +61,21 @@ export function seed(store) {
   bank.push({ ...bank[4], reference: 'MB00745', amount: 120000 });
   const csv = (rows) =>
     ['date,reference,amount', ...rows.map((x) => [x.date, x.reference, x.amount].join(','))].join('\n');
-  store.save('Đối soát COD mẫu', reconcile(csv(ledger), csv(bank)));
+  store.save('Đối soát COD mẫu', reconcile(csv(ledger), csv(bank)), true);
+  ledger.forEach(({ reference, amount }, i) => {
+    if (i % 5 === 0) return;
+    const log = (type, value, version) =>
+      store.record(reference, {
+        type,
+        amount: value,
+        version,
+        method: type === 'collect' ? 'cash' : 'transfer',
+        note: 'Dữ liệu mẫu',
+      });
+    log('collect', amount, 0);
+    if (i % 5 === 1) return;
+    log('remit', amount, 1);
+    if (i % 5 === 2) return;
+    log('confirm', i % 5 === 3 ? amount - 50000 : amount, 2);
+  });
 }

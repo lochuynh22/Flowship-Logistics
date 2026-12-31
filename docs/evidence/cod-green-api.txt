@@ -1,0 +1,40 @@
+
+> so-khop@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.js
+
+✔ DB: lịch sử và chi tiết giữ nguyên sau mở lại (24.036ms)
+✔ DB: lỗi ghi dòng thứ hai phải hoàn tác cả phiên (18.5847ms)
+✔ API: từ chối CSV lỗi, tạo, tra cứu, trả 404 và không ghi trùng khi đọc (44.1403ms)
+✔ DB: lưu cặp sau khởi động lại và cô lập hai phiên cùng mã (27.9187ms)
+✔ FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất và mở lại trên điện thoại (1741.7178ms)
+✔ FE: hai CSV, tìm và lọc lệch tiền, xem đủ cột trên màn hình 390px (925.4497ms)
+✔ COD-01: lệch bù trừ và trùng mã tổng bằng 0 vẫn cần kiểm tra (4.5703ms)
+✔ COD-02: xác nhận ghép chỉ đổi phân loại, giữ số tiền và dấu vết hai nguồn (2.0017ms)
+✔ COD-03: báo cáo giữ dấu tiền, mã trùng, tránh công thức bảng tính (1.1881ms)
+✔ DB COD: nâng cấp đơn cũ không tự thu, ghi sự kiện và mở lại đúng số dư (24.328ms)
+✔ BE COD: phân biệt đã nộp, chờ xác nhận, công ty nhận từng phần (47.6832ms)
+✔ BE COD: không ghi âm, lẻ, sai phương thức, ảnh giả hoặc tiền vượt hạn mức (24.3282ms)
+✔ BE COD: hai yêu cầu cùng phiên bản chỉ ghi một lần (8.674ms)
+✔ BE COD: từ chối đơn chưa giao, hoàn, hủy và đơn không COD (22.7584ms)
+✔ BE COD: đối soát từ sổ vận đơn hiển thị kết quả, không tự xóa công nợ (15.1056ms)
+✔ COD: chỉ ghi nhận đơn đã giao, không chuyển tắt hoặc thu hai lần (69.1166ms)
+✔ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (24.3965ms)
+✔ COD: không tính đơn hoàn, hủy hoặc miễn thu hộ (15.3424ms)
+✔ COD: chỉ ghép một lần khi hai yêu cầu xác nhận đến cùng lúc (9.2815ms)
+✔ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (5.8785ms)
+✔ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (1.8054ms)
+✔ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (1.78ms)
+✔ TPP-1: thiếu một trong hai dòng thì từ chối (0.5963ms)
+✔ TPP-2: hai dòng chưa ghép cùng ngày, cùng 500.000 đồng được gợi ý (0.1082ms)
+✔ TPP-3: chỉ ghép dòng riêng của sổ với dòng riêng của sao kê (0.1257ms)
+✔ TPP-4: khác một đồng hoặc ngược dấu đều bị từ chối (0.6306ms)
+✔ TPP-5: qua năm mới, muộn 3 ngày được phép, 4 ngày bị chặn (0.1284ms)
+✔ TPP-6: sao kê đến trước cũng phải nằm trong giới hạn 3 ngày (0.0792ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3836.0051

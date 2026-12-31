@@ -3,6 +3,11 @@ import { InputError, reconcile } from './match.js';
 export function route(store, url, method, body, config) {
   const send = (data, status = 200) =>
     data ? { status, data } : { status: 404, data: { error: 'Không tìm thấy dữ liệu.' } };
+  const cod = url.match(/^\/api\/cod\/(FS\d+)(?:\/proof\/(\d+))?$/);
+  if (method === 'GET' && url === '/api/cod') return send(store.codList());
+  if (method === 'GET' && cod)
+    return send(cod[2] ? store.proof(cod[1], Number(cod[2])) : store.codDetail(cod[1]));
+  if (method === 'POST' && cod && !cod[2]) return send(store.record(cod[1], body), 201);
   const report = url.match(/^\/api\/reports\/(\d+)(\/pairs)?$/);
   if (method === 'GET') {
     if (url === '/api/config') return send(config);
@@ -29,7 +34,7 @@ export function route(store, url, method, body, config) {
           ...entries.map((x) => [x.date, x.reference, x.amount].join(',')),
         ].join('\n');
       }
-      const id = store.save(body.name.trim(), reconcile(ledger, body.bank));
+      const id = store.save(body.name.trim(), reconcile(ledger, body.bank), body.source === 'orders');
       return send(store.get(id), 201);
     }
   }

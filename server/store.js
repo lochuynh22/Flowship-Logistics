@@ -2,7 +2,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { eligible, moves, localDay } from '../public/rules.js';
 import { InputError } from './match.js';
 
-export class Conflict extends Error {}
+import { codStore, Conflict } from './cod.js';
+export { Conflict };
 export function openStore(path) {
   const db = new DatabaseSync(path);
   db.exec(`
@@ -33,11 +34,12 @@ export function openStore(path) {
       throw err;
     }
   }
-  function save(name, { rows, totals }) {
+  function save(name, { rows, totals }, internal = false) {
     return transaction(() => {
       const id = db
         .prepare('INSERT INTO reports(name,created,totals) VALUES(?,?,?)')
         .run(name, new Date().toISOString(), JSON.stringify(totals)).lastInsertRowid;
+      if (internal) db.prepare('INSERT INTO order_reports VALUES(?)').run(id);
       const insert = db.prepare('INSERT INTO entries VALUES(?,?,?)');
       for (const row of rows) insert.run(id, row.ref, JSON.stringify(row));
       return id;
@@ -103,6 +105,7 @@ export function openStore(path) {
     });
   }
   return {
+    ...codStore(db, transaction),
     save,
     get,
     pair,
