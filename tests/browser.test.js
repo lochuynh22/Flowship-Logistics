@@ -38,8 +38,14 @@ test('FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất v�
   await click('Tạo phiên');
   await field('name').fill('COD tháng này');
   const file = (text) => ({ name: 'bank.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+  await field('source').selectOption('csv');
+  await field('ledger').setInputFiles(file('old ledger'));
+  await field('source').selectOption('orders');
+  assert.ok(await field('ledger').isDisabled());
+  const request = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/reports'));
   await field('bank').setInputFiles(file('sai'));
   await click('Chạy đối soát');
+  assert.ok(!Object.hasOwn((await request).postDataJSON(), 'ledger'));
   await page
     .locator('dialog [role=alert]')
     .getByText(/Sao kê/)

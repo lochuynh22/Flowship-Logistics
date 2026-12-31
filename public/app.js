@@ -358,7 +358,7 @@ function reportForm() {
  <label>Tên phiên<input name="name" maxlength="100" required value="COD ${date(day(0))}"></label>
  <label>Nguồn đối soát<select name="source"><option value="orders">COD dự kiến trừ tiền mặt · sao kê CSV</option><option value="cash">Tiền mặt · phiếu thu và kiểm đếm</option><option value="sim">Chuyển khoản · ngân hàng giả lập</option><option value="csv">Nhập hai tệp CSV</option></select></label><div id="files">
  <div id="range" class="row"><label>Từ ngày<input type="date" name="from"></label><label>Đến ngày<input type="date" name="to"></label></div>
- <label id="external" hidden>Sổ nội bộ<input name="ledger" type="file" accept=".csv"></label>
+ <label id="external" hidden>Sổ nội bộ<input name="ledger" disabled type="file" accept=".csv"></label>
  <label>Sao kê ngân hàng<input name="bank" type="file" accept=".csv" required></label>
  <p>CSV UTF-8, phân cách bằng dấu phẩy. Cột date (YYYY-MM-DD), reference (mã), amount (VND, chi ghi âm), description (tùy chọn). Chọn cùng kỳ và tài khoản.</p>
  <div class="row"><a href="/ledger.csv" download>Sổ mẫu ↓</a><a href="/bank.csv" download>Sao kê mẫu ↓</a></div></div><p id="channelHint" hidden>Phiên này dùng toàn bộ dữ liệu đang có trong kênh đã chọn.</p>
@@ -528,7 +528,11 @@ document.addEventListener('change', (e) => {
     $('#files').hidden = internal;
     $('#channelHint').hidden = !internal;
     $('[name=bank]').required = !internal;
+    for (const input of document.querySelectorAll('#range input'))
+      input.disabled = external || internal;
     $('#range').hidden = external;
+    $('[name=ledger]').disabled = !external;
+    $('[name=bank]').disabled = internal;
     $('#external').hidden = !external;
     $('[name=ledger]').required = external;
   }
@@ -582,12 +586,11 @@ dialog.addEventListener('submit', async (e) => {
     } else if (f.id === 'import') {
       if (data.source === 'orders' && data.from && data.to && data.from > data.to)
         throw Error('Ngày kết thúc phải từ ngày bắt đầu.');
-      if (data.bank.size + data.ledger.size > 6 * 1024 * 1024) throw Error('Tổng dữ liệu quá 6 MB.');
-      const created = await api('reports', {
-        ...data,
-        bank: await data.bank.text(),
-        ledger: await data.ledger.text(),
-      });
+      if (data.bank.size + (data.ledger?.size ?? 0) > 6 * 1024 * 1024)
+        throw Error('Tổng dữ liệu quá 6 MB.');
+      data.bank = await data.bank.text();
+      if (data.ledger) data.ledger = await data.ledger.text();
+      const created = await api('reports', data);
       destination = 'reports/' + created.id;
     } else {
       const a = report.rows[f.dataset.index],
