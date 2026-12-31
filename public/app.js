@@ -624,7 +624,17 @@ dialog.addEventListener('submit', async (e) => {
       await finance.submit(data, f.dataset.type);
       dialog.close();
       if (page === 'cod') {
-        codRows = await api('cod');
+        const revision = version;
+        let updated;
+        try {
+          updated = await api('cod');
+        } catch (error) {
+          if (revision === version)
+            notify('Đã lưu COD. Không thể làm mới số dư, hãy tải lại trang.');
+          return;
+        }
+        if (revision !== version) return;
+        codRows = updated;
         root.innerHTML = finance.dashboard(codRows);
         $('#search').value = query;
         $('#filter').value = filter;

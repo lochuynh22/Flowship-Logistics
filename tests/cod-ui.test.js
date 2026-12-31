@@ -71,8 +71,13 @@ test('FE: giao kèm ảnh, báo nộp, duyệt một phần, lọc công nợ v�
   await click('FS10001');
   await click('Xác nhận thực nhận');
   await field('amount').fill('350000');
+  await p.route('**/api/cod', (route) =>
+    route.fulfill({ status: 503, json: { error: 'Chưa tải được số dư' } }),
+    { times: 1 },
+  );
   await click('Ghi nhận tiền về');
   await closed();
+  await p.getByRole('status').filter({ hasText: 'Đã lưu COD' }).waitFor();
   await p.setViewportSize({ width: 390, height: 844 });
   await p.reload();
   await p.locator('#search').fill('Minh');
