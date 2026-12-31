@@ -1,0 +1,36 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {reconcile} from '../server/match.js';
+import {openStore} from '../server/store.js';
+import {summary,exportCsv} from '../public/report.js';
+import {parse} from 'csv-parse/sync';
+const input=lines=>'date,reference,amount\n'+lines.map(s=>'2026-12-30,'+s).join('\n');
+const run=(a,b)=>reconcile(input(a),input(b));
+
+test('COD-01: lệch bù trừ và trùng mã tổng bằng 0 vẫn cần kiểm tra',()=>{
+ const {rows,totals}=run(['A,500000','B,300000','C,40','C,60'],['A,490000','B,310000','C,100']);
+ assert.equal(totals.delta,0);
+ assert.deepEqual(summary(rows),{matched:0,open:3,absolute:20000});
+});
+test('COD-02: xác nhận ghép chỉ đổi phân loại, giữ số tiền và dấu vết hai nguồn',()=>{
+ const store=openStore(':memory:');
+ try{
+  const report=run(['FS1,500000','FS2,300000'],['TX1,500000','FS2,300000']);
+  const id=store.save('COD',report);
+  assert.equal(summary(report.rows).open,2);
+  const after=store.pair(id,'FS1','TX1');
+  assert.deepEqual(after.totals,report.totals);
+  assert.deepEqual(summary(after.rows),{matched:2,open:0,absolute:0});
+  assert.ok(after.rows[0].confirmed);
+  assert.deepEqual(after.rows[0].ledger,report.rows[0].ledger);
+  assert.deepEqual(after.rows[0].bank,report.rows[2].bank);
+ }finally{store.close()}
+});
+test('COD-03: báo cáo giữ dấu tiền, mã trùng, tránh công thức bảng tính',()=>{
+ const {rows}=run(['=2+2,-200','B,30','B,10'],['B,40']);
+ const data=parse(exportCsv(rows),{bom:true});
+ assert.equal(data.length,5);
+ assert.ok(data[1].includes("'=2+2"));
+ assert.ok(data[1].includes('-200'));
+ assert.equal(data.flat().filter(x=>x==='B').length,3);
+});

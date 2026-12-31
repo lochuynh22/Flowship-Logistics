@@ -1,0 +1,105 @@
+
+> so-khop@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.js
+
+✔ DB: lịch sử và chi tiết giữ nguyên sau mở lại (14.602ms)
+✔ DB: lỗi ghi dòng thứ hai phải hoàn tác cả phiên (17.3038ms)
+✔ API: từ chối CSV lỗi, tạo, tra cứu, trả 404 và không ghi trùng khi đọc (40.9895ms)
+✖ FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất và mở lại trên điện thoại (4589.1611ms)
+✖ COD-01: lệch bù trừ và trùng mã tổng bằng 0 vẫn cần kiểm tra (5.3635ms)
+✖ COD-02: xác nhận ghép chỉ đổi phân loại, giữ số tiền và dấu vết hai nguồn (1.4452ms)
+✖ COD-03: báo cáo giữ dấu tiền, mã trùng, tránh công thức bảng tính (0.6117ms)
+✔ COD: chỉ ghi nhận đơn đã giao, không chuyển tắt hoặc thu hai lần (63.5176ms)
+✔ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (18.8921ms)
+✔ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (3.9406ms)
+✔ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (1.3377ms)
+✔ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (1.5951ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 8
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5766.215
+
+✖ failing tests:
+
+test at tests\browser.test.js:7:1
+✖ FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất và mở lại trên điện thoại (4589.1611ms)
+  locator.click: Timeout 4000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('button', { name: 'Tạo vận đơn', exact: true })[22m
+  
+      at click (.\tests\browser.test.js:17:64)
+      at TestContext.<anonymous> (.\tests\browser.test.js:21:9) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('button', { name: 'Tạo vận đơn', exact: true })" ]
+  }
+
+test at tests\cashflow.test.js:10:1
+✖ COD-01: lệch bù trừ và trùng mã tổng bằng 0 vẫn cần kiểm tra (5.3635ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + {}
+  - {
+  -   absolute: 20000,
+  -   matched: 0,
+  -   open: 3
+  - }
+  
+      at TestContext.<anonymous> (file:///./tests/cashflow.test.js:13:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {},
+    expected: { matched: 0, open: 3, absolute: 20000 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\cashflow.test.js:15:1
+✖ COD-02: xác nhận ghép chỉ đổi phân loại, giữ số tiền và dấu vết hai nguồn (1.4452ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 2
+  
+      at TestContext.<anonymous> (file:///./tests/cashflow.test.js:20:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\cashflow.test.js:29:1
+✖ COD-03: báo cáo giữ dấu tiền, mã trùng, tránh công thức bảng tính (0.6117ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 5
+  
+      at TestContext.<anonymous> (file:///./tests/cashflow.test.js:32:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 5,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

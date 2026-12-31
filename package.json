@@ -11,6 +11,7 @@
     "test": "node --test --test-concurrency=1 tests/*.test.js"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
     "csv-parse": "^7.0.3",
     "lucide-static": "^1.97.0"
   },
