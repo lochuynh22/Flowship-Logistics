@@ -1,0 +1,11 @@
+✔ COD-01: lệch bù trừ và trùng mã tổng bằng 0 vẫn cần kiểm tra (4.4644ms)
+✔ COD-02: xác nhận ghép chỉ đổi phân loại, giữ số tiền và dấu vết hai nguồn (1.5636ms)
+✔ COD-03: báo cáo giữ dấu tiền, mã trùng, tránh công thức bảng tính (1.0259ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79.5107

@@ -32,11 +32,17 @@ export function createApp(path,seed){
       const url=new URL(req.url,'http://localhost').pathname;
       const report=url.match(/^\/api\/reports\/(\d+)(\/pairs)?$/);
       if(req.method==='GET'){
+        if(url==='/api/config')return send({demo:Boolean(seed)});
         if(url==='/api/orders')return send(store.orders());
         if(url==='/api/ledger')return send(store.ledger());
         if(url==='/api/reports')return send(store.list());
         if(report&&!report[2])return send(store.get(Number(report[1])));
         const file=url==='/'?'index.html':url.slice(1);
+        if(['latin.woff2','vietnamese.woff2'].includes(file)){
+          const font='../node_modules/@fontsource-variable/inter/files/inter-'+file.split('.')[0]+'-wght-normal.woff2';
+          res.writeHead(200,{'content-type':'font/woff2'});
+          return res.end(readFileSync(new URL(font,import.meta.url)));
+        }
         const asset=new URL(file==='icons.svg'?'../node_modules/lucide-static/sprite.svg':'../public/'+file,import.meta.url);
         if(/^[a-z0-9-]+\.(html|js|css|svg|csv)$/.test(file)&&existsSync(asset)){
           res.writeHead(200,{'content-type':mime[file.split('.').pop()]+'; charset=utf-8','x-content-type-options':'nosniff'});
