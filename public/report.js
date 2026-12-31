@@ -13,12 +13,23 @@ export function summary(rows) {
     absolute: absolute > BigInt(Number.MAX_SAFE_INTEGER) ? absolute : Number(absolute),
   };
 }
+export function reportStatuses(channel) {
+  if (channel !== 'cash') return statuses;
+  return {
+    ...statuses,
+    matched: 'Đã khớp quỹ',
+    ledgerOnly: 'Chờ kiểm đếm',
+    bankOnly: 'Chỉ có kiểm đếm',
+  };
+}
+
 function cell(value) {
   if (typeof value === 'number') return String(value);
   const text = /^\s*[=+@-]/.test(value) ? "'" + value : value;
   return '"' + text.replaceAll('"', '""') + '"';
 }
 export function exportCsv(rows, channel) {
+  const labels = reportStatuses(channel);
   const result = [
     ['Nhóm', 'Trạng thái', 'Nguồn', 'Ngày', 'Mã', 'Số tiền VND', 'Diễn giải', 'Thời điểm ghép'],
   ];
@@ -27,7 +38,7 @@ export function exportCsv(rows, channel) {
       for (const item of row[source])
         result.push([
           i + 1,
-          channel === 'cash' && row.status === 'ledgerOnly' ? 'Chờ kiểm đếm' : statuses[row.status],
+          labels[row.status],
           channel === 'cash'
             ? source === 'ledger'
               ? 'Phiếu thu'

@@ -1,7 +1,7 @@
 import { treasuryUI } from './treasury.js';
 import { financeUI, matches, filters } from './cod.js';
-import { stages, moves, statuses, localDay, eligible } from './rules.js';
-import { summary, exportCsv, ledgerTotal } from './report.js';
+import { stages, moves, localDay, eligible } from './rules.js';
+import { summary, exportCsv, ledgerTotal, reportStatuses } from './report.js';
 const $ = (s) => document.querySelector(s);
 const root = $('#app'),
   dialog = $('dialog');
@@ -146,10 +146,7 @@ const leftLabel = () =>
   report?.channel === 'cash' ? 'Phiếu thu' : report?.channel === 'sim' ? 'Công ty nhận' : 'Sổ nội bộ';
 const rightLabel = () =>
   report?.channel === 'cash' ? 'Kiểm đếm' : report?.channel === 'sim' ? 'Sao kê giả lập' : 'Sao kê';
-const reportLabels = () =>
-  report?.channel === 'cash'
-    ? { ...statuses, matched: 'Đã khớp quỹ', ledgerOnly: 'Chờ kiểm đếm', bankOnly: 'Chỉ có kiểm đếm' }
-    : statuses;
+const reportLabels = () => reportStatuses(report?.channel);
 const finance = financeUI({ btn, esc, link, table, tile, panel, title, popup, api });
 const orderTable = (items) =>
   table(
