@@ -160,3 +160,16 @@ test('API: chặn minh chứng quá 200 KiB ngay cả khi base64 dưới 280000 
   await api('', { ...event('collect', 100, 0), proof }, 400);
   assert.equal((await api()).version, 0);
 });
+
+test('Đơn ngoài kỳ: dòng chỉ có trên sao kê không ghi đè kết quả trong kỳ', async (t) => {
+  const api = await fixture(t);
+  const body = {
+    name: 'Sổ tháng 12',
+    source: 'orders',
+    bank: 'date,reference,amount\n2026-12-01,FS10001,500000',
+  };
+  const first = await api('reports', body, 201);
+  const later = await api('reports', { ...body, from: '2026-12-02' }, 201);
+  assert.equal(later.rows[0].status, 'bankOnly');
+  assert.deepEqual((await api()).reconciliation, { id: first.id, status: 'matched' });
+});
