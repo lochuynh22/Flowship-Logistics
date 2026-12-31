@@ -278,6 +278,15 @@ function reconciliation() {
   );
 }
 
+// Concurrent navigation on first visit must share the request that sets the demo cookie.
+let pendingConfig;
+function loadConfig() {
+  pendingConfig ??= api('config').finally(() => {
+    pendingConfig = undefined;
+  });
+  return pendingConfig;
+}
+
 async function load() {
   const revision = ++version;
   const [route, id, ...extra] = location.hash.slice(1).split('/');
@@ -285,7 +294,7 @@ async function load() {
   try {
     if (key === 'reports' && (extra.length || (id && !/^[1-9]\d*$/.test(id))))
       throw Error('Đường dẫn phiên đối soát không hợp lệ.');
-    const config = await api('config');
+    const config = await loadConfig();
     if (revision !== version) return;
     const paths = {
       home: ['orders', 'ledger'],
