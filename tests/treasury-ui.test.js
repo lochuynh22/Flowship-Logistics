@@ -150,3 +150,24 @@ test('Liên kết báo cáo sai có lối về lịch sử, lỗi tải tạm th
   await click('Thử lại');
   await p.getByRole('heading', { name: 'Lịch sử đối soát' }).waitFor();
 });
+
+test('Chuyển trang trong lúc khởi tạo dùng chung một yêu cầu cấu hình', async (t) => {
+  const { p, nav } = await open(t, 'cash');
+  await p.getByRole('heading', { name: 'Công nợ shipper' }).waitFor();
+  const { promise, resolve } = Promise.withResolvers();
+  let count = 0;
+  await p.route('**/api/config', (route) => {
+    count++;
+    if (count === 1) resolve(route);
+    else return route.continue();
+  });
+  await nav('Vận đơn');
+  const first = await promise;
+  await p.evaluate(() => new Promise((done) => {
+    window.addEventListener('hashchange', () => done(), { once: true });
+    location.hash = 'ledger';
+  }));
+  await first.continue();
+  await p.getByRole('heading', { name: 'Sổ thu hộ COD', exact: true }).waitFor();
+  assert.equal(count, 1);
+});
