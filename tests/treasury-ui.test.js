@@ -113,3 +113,15 @@ test('Sổ quỹ không phụ thuộc vào API báo cáo, sổ COD hoặc danh s
   await p.getByRole('button', { name: 'Kiểm đếm' }).waitFor();
   assert.deepEqual(paths, ['/api/config', '/api/treasury']);
 });
+
+test('Demo trực tuyến: đổi kỳ biểu đồ vẫn giữ hướng dẫn về dữ liệu mẫu', async (t) => {
+  const { p, nav } = await open(t, 'cash');
+  await p.getByRole('heading', { name: 'Công nợ shipper' }).waitFor();
+  const notice = p.locator('#demo-notice');
+  assert.ok(await notice.isHidden());
+  await p.route('**/api/config', (route) => route.fulfill({ json: { online: true, demo: true } }));
+  await nav('Tổng quan');
+  await notice.waitFor();
+  await p.locator('#period').selectOption('14');
+  assert.ok(await notice.isVisible());
+});
