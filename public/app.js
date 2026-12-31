@@ -70,7 +70,12 @@ function notify(message) {
   $('#toast').hidden = false;
   timer = setTimeout(() => ($('#toast').hidden = true), 3000);
 }
+let dialogRevision = 0;
+dialog.addEventListener('close', () => {
+  if (!dialog.open) dialogRevision++;
+});
 function popup(title, body) {
+  dialogRevision++;
   dialog.innerHTML = `<div class="modalhead"><h2 id="dialog-title" tabindex="-1">${title}</h2>${btn('close', '', 'x', 'square')}</div>${body}<div role="alert"></div>`;
   dialog.querySelector('.square').ariaLabel = 'Đóng';
   if (dialog.open) $('#dialog-title').focus();
@@ -471,7 +476,16 @@ document.addEventListener('click', async (e) => {
     }
     if (action === 'newOrder') orderForm();
     if (action === 'newReport') reportForm();
-    if (action === 'cod') await finance.detail(id);
+    if (action === 'cod') {
+      const request = ++dialogRevision;
+      const screen = version;
+      const isCurrent = () => request === dialogRevision && screen === version;
+      try {
+        await finance.detail(id, isCurrent);
+      } catch (error) {
+        if (isCurrent()) fail(error);
+      }
+    }
     if (action === 'driver') {
       query = selectedDriver = codRows[Number(id)].driver;
       index = 0;

@@ -59,8 +59,9 @@ export function financeUI({ btn, esc, link, table, tile, panel, title, popup, ap
    <fieldset hidden disabled>${inputs(o.cod)}</fieldset></form>`;
   }
   let current;
-  async function detail(ref) {
+  async function detail(ref, isCurrent) {
     const r = await api('cod/' + ref);
+    if (!isCurrent()) return;
     current = r;
     const rec = r.reconciliation;
     const values = {
