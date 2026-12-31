@@ -1,0 +1,135 @@
+
+> so-khop@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.js
+
+✔ DB: lịch sử và chi tiết giữ nguyên sau mở lại (20.7876ms)
+✔ DB: lỗi ghi dòng thứ hai phải hoàn tác cả phiên (19.6328ms)
+✔ API: từ chối CSV lỗi, tạo, tra cứu, trả 404 và không ghi trùng khi đọc (42.2135ms)
+✔ DB: lưu cặp sau khởi động lại và cô lập hai phiên cùng mã (23.6969ms)
+✔ FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất và mở lại trên điện thoại (1593.7908ms)
+✔ FE: hai CSV, tìm và lọc lệch tiền, xem đủ cột trên màn hình 390px (900.0729ms)
+✔ COD-01: lệch bù trừ và trùng mã tổng bằng 0 vẫn cần kiểm tra (3.8359ms)
+✔ COD-02: xác nhận ghép chỉ đổi phân loại, giữ số tiền và dấu vết hai nguồn (1.632ms)
+✔ COD-03: báo cáo giữ dấu tiền, mã trùng, tránh công thức bảng tính (0.9592ms)
+✔ DB: lỗi thu tiền tại lúc giao phải hoàn tác cả trạng thái (14.1365ms)
+✔ FE: giao kèm ảnh, báo nộp, duyệt một phần, lọc công nợ và xem lại sau tải trang (1613.5226ms)
+✔ FE: chọn shipper An không tính nhầm đơn của Anh (584.1888ms)
+✔ DB COD: nâng cấp đơn cũ không tự thu, ghi sự kiện và mở lại đúng số dư (23.6072ms)
+✔ BE COD: phân biệt đã nộp, chờ xác nhận, công ty nhận từng phần (45.4062ms)
+✔ BE COD: không ghi âm, lẻ, sai phương thức, ảnh giả hoặc tiền vượt hạn mức (21.4915ms)
+✔ BE COD: hai yêu cầu cùng phiên bản chỉ ghi một lần (8.2157ms)
+✔ BE COD: từ chối đơn chưa giao, hoàn, hủy và đơn không COD (20.2143ms)
+✔ BE COD: đối soát từ sổ vận đơn hiển thị kết quả, không tự xóa công nợ (13.0884ms)
+✔ COD: chỉ ghi nhận đơn đã giao, không chuyển tắt hoặc thu hai lần (62.9224ms)
+✔ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (19.1393ms)
+✔ COD: không tính đơn hoàn, hủy hoặc miễn thu hộ (11.7446ms)
+✔ COD: chỉ ghép một lần khi hai yêu cầu xác nhận đến cùng lúc (7.1035ms)
+✔ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (4.25ms)
+✔ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (1.4364ms)
+✔ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (1.7055ms)
+✔ TPP-1: thiếu một trong hai dòng thì từ chối (0.5618ms)
+✔ TPP-2: hai dòng chưa ghép cùng ngày, cùng 500.000 đồng được gợi ý (0.1016ms)
+✔ TPP-3: chỉ ghép dòng riêng của sổ với dòng riêng của sao kê (0.0969ms)
+✔ TPP-4: khác một đồng hoặc ngược dấu đều bị từ chối (0.57ms)
+✔ TPP-5: qua năm mới, muộn 3 ngày được phép, 4 ngày bị chặn (0.1257ms)
+✔ TPP-6: sao kê đến trước cũng phải nằm trong giới hạn 3 ngày (0.0761ms)
+✖ DB: phiếu thu ổn định khi mở lại, tách nguồn và giữ kết quả cũ (27.9544ms)
+✖ API: kiểm đếm độc lập, chặn ghi trùng, phân biệt số 0 và chưa kiểm (29.5651ms)
+✖ API: cùng đơn 400.000 tiền mặt và 575.000 chuyển khoản chỉ so đúng kênh (7.9092ms)
+✖ API: giao dịch lỗi không vào sao kê, thiếu, thừa và trùng mã được phát hiện (10.3193ms)
+✖ API: giao dịch ngân hàng cho đơn tiền mặt là khoản chưa rõ, không tự khớp (5.6216ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 31
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6259.1692
+
+✖ failing tests:
+
+test at tests\treasury.test.js:39:1
+✖ DB: phiếu thu ổn định khi mở lại, tách nguồn và giữ kết quả cũ (27.9544ms)
+  TypeError: db.treasury is not a function
+      at TestContext.<anonymous> (file:///./tests/treasury.test.js:46:26)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17)
+
+test at tests\treasury.test.js:63:1
+✖ API: kiểm đếm độc lập, chặn ghi trùng, phân biệt số 0 và chưa kiểm (29.5651ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at file:///./tests/treasury.test.js:32:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///./tests/treasury.test.js:65:16)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\treasury.test.js:76:1
+✖ API: cùng đơn 400.000 tiền mặt và 575.000 chuyển khoản chỉ so đúng kênh (7.9092ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at file:///./tests/treasury.test.js:32:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///./tests/treasury.test.js:78:16)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\treasury.test.js:97:1
+✖ API: giao dịch lỗi không vào sao kê, thiếu, thừa và trùng mã được phát hiện (10.3193ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at file:///./tests/treasury.test.js:32:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///./tests/treasury.test.js:99:3)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\treasury.test.js:111:1
+✖ API: giao dịch ngân hàng cho đơn tiền mặt là khoản chưa rõ, không tự khớp (5.6216ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 201
+  
+      at file:///./tests/treasury.test.js:32:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///./tests/treasury.test.js:113:3)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
