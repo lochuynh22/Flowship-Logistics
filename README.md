@@ -1,3 +1,5 @@
+[Mở Flowship trên Vercel](https://flowship-logistics-loc.vercel.app) · [Thử đối soát COD](https://flowship-logistics-loc.vercel.app/#reports)
+
 # Flowship · Quản lý giao vận và đối soát COD
 
 [Thiết kế TDD](docs/TDD.md) · [Kết quả 16 test](docs/evidence/final.txt) · [Ảnh đối soát](docs/evidence/reconciliation.png) · [Duyệt ghép](docs/evidence/manual.png)
@@ -28,3 +30,9 @@ Tệp CSV dùng UTF-8, dấu phẩy, ngày YYYY-MM-DD, mã reference và amount 
 ![Tổng quan](docs/evidence/overview.png)
 
 [Học TPP qua 6 bước đối soát COD](docs/TPP.md) · [Kết quả 22 test](docs/evidence/tpp-full.txt)
+
+## Bản demo Vercel
+
+Mỗi trình duyệt có một phiên riêng qua cookie 30 ngày. Chỉ nhập dữ liệu giả. Khi mất cookie, đổi máy hoặc hết hạn, bạn không thể truy cập phiên trước. Ứng dụng không có tài khoản hay cơ chế khôi phục. Bản chạy trên máy vẫn dùng SQLite riêng.
+
+Dùng Node 24, npm ci và npm run build. Trên Vercel, liên kết một kho Blob riêng tư với môi trường Production và dùng biến BLOB_READ_WRITE_TOKEN do Vercel cấp. Không lưu giá trị vào Git. Chạy vercel deploy --prod sau khi liên kết dự án. Kho lưu ảnh SQLite tối đa 8 MB mỗi phiên, ghi có điều kiện theo ETag. API giới hạn kích thước phản hồi 4 MB. Hãy dùng tệp nhỏ trên bản demo.

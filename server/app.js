@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { openStore, Conflict } from './store.js';
-import { InputError, reconcile } from './match.js';
+import { route } from './routes.js';
+import { InputError } from './match.js';
 
 const mime = {
   js: 'text/javascript',
@@ -43,13 +44,12 @@ export function createApp(path, seed) {
     };
     try {
       const url = new URL(req.url, 'http://localhost').pathname;
-      const report = url.match(/^\/api\/reports\/(\d+)(\/pairs)?$/);
+      if (url.startsWith('/api/')) {
+        const body = req.method === 'POST' ? await read(req) : null;
+        const { data, status } = route(store, url, req.method, body, { demo: Boolean(seed) });
+        return send(data, status);
+      }
       if (req.method === 'GET') {
-        if (url === '/api/config') return send({ demo: Boolean(seed) });
-        if (url === '/api/orders') return send(store.orders());
-        if (url === '/api/ledger') return send(store.ledger());
-        if (url === '/api/reports') return send(store.list());
-        if (report && !report[2]) return send(store.get(Number(report[1])));
         const file = url === '/' ? 'index.html' : url.slice(1);
         if (['latin.woff2', 'vietnamese.woff2'].includes(file)) {
           const font =
@@ -69,29 +69,6 @@ export function createApp(path, seed) {
             'x-content-type-options': 'nosniff',
           });
           return res.end(readFileSync(asset));
-        }
-      }
-      if (req.method === 'POST') {
-        const body = await read(req);
-        if (url === '/api/orders') return send(store.add(body), 201);
-        const order = url.match(/^\/api\/orders\/(FS\d+)$/);
-        if (order) return send(store.change(order[1], body.status));
-        if (report?.[2]) return send(store.pair(Number(report[1]), body.left, body.right));
-        if (url === '/api/reports') {
-          if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100)
-            throw new InputError('Cần tên phiên tối đa 100 ký tự.');
-          let ledger = body.ledger;
-          if (body.source === 'orders') {
-            const entries = store
-              .ledger()
-              .filter((x) => (!body.from || x.date >= body.from) && (!body.to || x.date <= body.to));
-            ledger = [
-              'date,reference,amount',
-              ...entries.map((x) => [x.date, x.reference, x.amount].join(',')),
-            ].join('\n');
-          }
-          const id = store.save(body.name.trim(), reconcile(ledger, body.bank));
-          return send(store.get(id), 201);
         }
       }
       send(null);

@@ -240,12 +240,13 @@ async function load() {
   const [route, id] = location.hash.slice(1).split('/');
   const key = Object.hasOwn(pages, route) ? route : 'home';
   try {
-    const data = await Promise.all(['orders', 'ledger', 'reports', 'config'].map((path) => api(path)));
+    const config = await api('config');
+    const data = await Promise.all(['orders', 'ledger', 'reports'].map((path) => api(path)));
     const current =
       key === 'reports' && data[2].length ? await api('reports/' + (id || data[2][0].id)) : null;
     if (revision !== version) return;
     [orders, ledger, reports] = data;
-    demo = data[3].demo;
+    demo = config.demo;
     report = current;
     page = key;
     filter = query = '';
@@ -257,8 +258,9 @@ async function load() {
           `<a href="#${k}" class="${key === k ? 'active' : ''}">${icon(i)}${label}</a>`,
       )
       .join('');
-    $('#workspace').innerHTML =
-      `<strong>${demo ? 'Dữ liệu mẫu' : 'Sổ làm việc'}</strong><p>${demo ? 'Tách riêng với sổ làm việc.' : 'Lưu trên máy tính này.'}</p><a href="http://127.0.0.1:${Number(location.port) + (demo ? -1 : 1)}" target="_blank" rel="noopener">${demo ? 'Mở sổ làm việc' : 'Mở bản mẫu'} ${icon('arrow-up-right')}</a>`;
+    $('#workspace').innerHTML = config.online
+      ? '<strong>Bản demo riêng</strong><p>Dữ liệu gắn với trình duyệt này. Chỉ dùng thông tin mẫu.</p>'
+      : `<strong>${demo ? 'Dữ liệu mẫu' : 'Sổ làm việc'}</strong><p>${demo ? 'Tách riêng với sổ làm việc.' : 'Lưu trên máy tính này.'}</p><a href="http://127.0.0.1:${Number(location.port) + (demo ? -1 : 1)}" target="_blank" rel="noopener">${demo ? 'Mở sổ làm việc' : 'Mở bản mẫu'} ${icon('arrow-up-right')}</a>`;
     $('#crumb').innerHTML =
       `<span>Flowship</span>${icon('chevron-right')}${pages[key][1]} ${demo ? '<b class="demo">Dữ liệu mẫu</b>' : ''}`;
     if (key === 'home') {
@@ -282,6 +284,11 @@ async function load() {
         panel('Các phiên đã lưu');
     if (key === 'reports') root.innerHTML = reconciliation();
     if ($('#results')) renderList();
+    if (config.online)
+      root.insertAdjacentHTML(
+        'afterbegin',
+        '<p class="notice">Demo riêng theo trình duyệt · Chỉ nhập dữ liệu mẫu, không dùng sao kê thật.</p>',
+      );
   } catch (e) {
     root.innerHTML = '<p class="warn">' + esc(e.message) + '</p>';
   }

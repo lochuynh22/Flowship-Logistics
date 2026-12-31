@@ -752,3 +752,11 @@ h3 {
     overflow-wrap: anywhere;
   }
 }
+.notice {
+  margin: 0 0 18px;
+  padding: 9px 14px;
+  background: #eeedff;
+  color: #463dc2;
+  border-radius: 10px;
+  font-weight: 550;
+}
