@@ -760,3 +760,94 @@ h3 {
   border-radius: 10px;
   font-weight: 550;
 }
+.drivers {
+  margin-bottom: 18px;
+}
+.drivers .scroll {
+  max-height: 330px;
+}
+.drivers th,
+.drivers td,
+#results td {
+  padding-inline: 14px;
+}
+.drivers th {
+  position: sticky;
+  top: 0;
+}
+.drivers td:not(:first-child),
+.drivers th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.balance {
+  background: #efeeff;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #4138aa;
+  align-items: center;
+}
+.balance strong {
+  font-size: 19px;
+}
+.cod-actions {
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.entry img {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  margin-top: 10px;
+}
+#delivery {
+  border-block: 1px solid var(--line);
+  padding: 16px 0;
+  margin-bottom: 16px;
+}
+#delivery .row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+#delivery input[type='radio'] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--brand);
+}
+#delivery fieldset:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+dialog dl {
+  grid-template-columns: 43% 57%;
+}
+dialog {
+  max-height: 90dvh;
+}
+@media (max-width: 760px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  nav a {
+    justify-content: center;
+    margin: 0;
+  }
+  .balance {
+    flex-wrap: wrap;
+  }
+  .drivers td {
+    padding: 5px 0;
+  }
+  .drivers .scroll {
+    max-height: 245px;
+  }
+}

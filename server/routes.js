@@ -19,7 +19,7 @@ export function route(store, url, method, body, config) {
   if (method === 'POST') {
     if (url === '/api/orders') return send(store.add(body), 201);
     const order = url.match(/^\/api\/orders\/(FS\d+)$/);
-    if (order) return send(store.change(order[1], body.status));
+    if (order) return send(store.change(order[1], body.status, body.collection));
     if (report?.[2]) return send(store.pair(Number(report[1]), body.left, body.right));
     if (url === '/api/reports') {
       if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100)

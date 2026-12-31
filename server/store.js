@@ -94,18 +94,24 @@ export function openStore(path) {
       return { ref };
     });
   }
-  function change(ref, status) {
+  const cod = codStore(db);
+  function change(ref, status, collection) {
     return transaction(() => {
       const row = db.prepare('SELECT * FROM orders WHERE ref=?').get(ref);
       if (!row) return null;
       if (!moves[row.status]?.includes(status))
         throw new Conflict('Không thể chuyển trạng thái này. Vui lòng tải lại.');
       db.prepare('UPDATE orders SET status=?,updated=? WHERE ref=?').run(status, localDay(), ref);
+      if (collection != null) {
+        if (status !== 'delivered') throw new Conflict('Chỉ thu COD khi giao thành công.');
+        cod.record(ref, { ...collection, type: 'collect', version: 0 });
+      }
       return { ...row, status, updated: localDay() };
     });
   }
   return {
-    ...codStore(db, transaction),
+    ...cod,
+    record: (ref, data) => transaction(() => cod.record(ref, data)),
     save,
     get,
     pair,

@@ -31,7 +31,7 @@ function validate({ type, amount, method, version, proof, note }) {
   }
 }
 
-export function codStore(db, transaction) {
+export function codStore(db) {
   db.exec(`
  CREATE TABLE IF NOT EXISTS cod_events(
    id INTEGER PRIMARY KEY,ref TEXT NOT NULL REFERENCES orders(ref),
@@ -82,28 +82,27 @@ export function codStore(db, transaction) {
   function record(ref, body) {
     validate(body);
     const { type, amount, version, method, note, proof } = body;
-    return transaction(() => {
-      const row = codDetail(ref);
-      if (!row) {
-        if (!db.prepare('SELECT 1 FROM orders WHERE ref=?').get(ref)) return null;
-        throw new Conflict('Chỉ ghi tiền cho đơn đã giao có COD.');
-      }
-      if (row.version !== version) throw new Conflict('Đơn đã thay đổi. Mở lại chi tiết trước khi ghi.');
-      if (amount > row[limits.get(type)]) throw new Conflict('Số tiền vượt phần còn lại của đơn.');
-      db.prepare(
-        'INSERT INTO cod_events(ref,version,type,amount,method,note,proof,time) VALUES(?,?,?,?,?,?,?,?)',
-      ).run(
-        ref,
-        version,
-        type,
-        amount,
-        method,
-        note?.trim() || '',
-        proof || null,
-        new Date().toISOString(),
-      );
-      return codDetail(ref);
-    });
+
+    const row = codDetail(ref);
+    if (!row) {
+      if (!db.prepare('SELECT 1 FROM orders WHERE ref=?').get(ref)) return null;
+      throw new Conflict('Chỉ ghi tiền cho đơn đã giao có COD.');
+    }
+    if (row.version !== version) throw new Conflict('Đơn đã thay đổi. Mở lại chi tiết trước khi ghi.');
+    if (amount > row[limits.get(type)]) throw new Conflict('Số tiền vượt phần còn lại của đơn.');
+    db.prepare(
+      'INSERT INTO cod_events(ref,version,type,amount,method,note,proof,time) VALUES(?,?,?,?,?,?,?,?)',
+    ).run(
+      ref,
+      version,
+      type,
+      amount,
+      method,
+      note?.trim() || '',
+      proof || null,
+      new Date().toISOString(),
+    );
+    return codDetail(ref);
   }
   return {
     record,

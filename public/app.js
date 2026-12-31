@@ -1,3 +1,4 @@
+import { financeUI, matches, filters } from './cod.js';
 import { stages, moves, statuses, localDay, eligible } from './rules.js';
 import { summary, exportCsv } from './report.js';
 const $ = (s) => document.querySelector(s);
@@ -24,10 +25,12 @@ const pages = {
   home: ['layout-dashboard', 'Tổng quan'],
   orders: ['package', 'Vận đơn'],
   ledger: ['wallet', 'Sổ thu hộ'],
+  cod: ['hand-coins', 'Công nợ shipper'],
   reports: ['arrow-left-right', 'Đối soát'],
   history: ['history', 'Lịch sử'],
 };
 let page,
+  codRows = [],
   orders = [],
   ledger = [],
   reports = [],
@@ -133,6 +136,7 @@ const table = (headers, body) =>
     ? `<div class="scroll"><table><thead><tr>${headers.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`
     : '<div class="empty">Chưa có dữ liệu phù hợp.</div>';
 const link = (action, text) => btn(action, esc(text), '', 'text');
+const finance = financeUI({ btn, esc, link, table, tile, panel, title, popup, api });
 const orderTable = (items) =>
   table(
     ['Mã vận đơn', 'Người nhận', 'Điểm đến', 'COD', 'Trạng thái', 'Ngày tạo'],
@@ -157,7 +161,10 @@ function renderList() {
   queueMicrotask(labelCells);
   const textMatch = (s) => s.toLowerCase().includes(query.toLowerCase().trim());
   let list, render;
-  if (page === 'orders') {
+  if (page === 'cod') {
+    list = codRows.filter((r) => matches(r, filter) && textMatch(r.ref + ' ' + r.driver));
+    render = finance.render;
+  } else if (page === 'orders') {
     list = orders.filter(
       (o) =>
         (!filter || filter === o.status) &&
@@ -192,7 +199,7 @@ function renderList() {
         items
           .map(
             (o) =>
-              `<tr><td>${link('order:' + o.reference, o.reference)}</td><td>${date(o.date)}</td><td>${money(o.amount)}</td></tr>`,
+              `<tr><td>${link('cod:' + o.reference, o.reference)}</td><td>${date(o.date)}</td><td>${money(o.amount)}</td></tr>`,
           )
           .join(''),
       );
@@ -241,11 +248,14 @@ async function load() {
   const key = Object.hasOwn(pages, route) ? route : 'home';
   try {
     const config = await api('config');
-    const data = await Promise.all(['orders', 'ledger', 'reports'].map((path) => api(path)));
+    const paths = ['orders', 'ledger', 'reports'];
+    if (key === 'cod') paths.push('cod');
+    const data = await Promise.all(paths.map((path) => api(path)));
     const current =
       key === 'reports' && data[2].length ? await api('reports/' + (id || data[2][0].id)) : null;
     if (revision !== version) return;
     [orders, ledger, reports] = data;
+    codRows = data[3] || [];
     demo = config.demo;
     report = current;
     page = key;
@@ -265,6 +275,10 @@ async function load() {
       `<span>Flowship</span>${icon('chevron-right')}${pages[key][1]} ${demo ? '<b class="demo">Dữ liệu mẫu</b>' : ''}`;
     if (key === 'home') {
       root.innerHTML = home();
+      labelCells();
+    }
+    if (key === 'cod') {
+      root.innerHTML = finance.dashboard(codRows);
       labelCells();
     }
     if (key === 'orders')
@@ -339,7 +353,7 @@ function orderDetail(ref) {
     })
       .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`)
       .join('')}</dl>
- <div class="row">${(moves[o.status] || []).map((s, i) => btn('move:' + ref + ':' + s, labels[s], '', i ? '' : 'primary')).join('')}</div>`,
+ ${finance.delivery(o)}${o.status === 'delivered' && o.cod ? btn('cod:' + ref, 'Quản lý thu hộ', 'wallet', 'primary') : ''} <div class="row">${(moves[o.status] || []).map((s, i) => btn('move:' + ref + ':' + s, labels[s], '', i ? '' : 'primary')).join('')}</div>`,
   );
 }
 function detail(i) {
@@ -387,11 +401,32 @@ document.addEventListener('click', async (e) => {
     if (action === 'close') dialog.close();
     if (action === 'newOrder') orderForm();
     if (action === 'newReport') reportForm();
+    if (action === 'cod') await finance.detail(id);
+    if (action === 'driver') {
+      query = codRows[Number(id)].driver;
+      index = 0;
+      filter = '';
+      $('#filter').value = '';
+      $('#search').value = query;
+      renderList();
+      $('#results').scrollIntoView({ block: 'nearest' });
+    }
+    if (action === 'cash') finance.form(id);
+    if (action === 'proof') await finance.showProof(target, id);
     if (action === 'order') orderDetail(id);
     if (action === 'detail') detail(id);
     if (action === 'move') {
       target.disabled = true;
-      await api('orders/' + id, { status: state });
+      let collection;
+      const form = $('#delivery');
+      if (state === 'delivered' && form?.elements.paid.value === 'yes') {
+        if (!form.reportValidity()) {
+          target.disabled = false;
+          return;
+        }
+        collection = await finance.payment(Object.fromEntries(new FormData(form)));
+      }
+      await api('orders/' + id, { status: state, collection });
       await load();
       if (state === 'shipping') orderDetail(id);
       else dialog.close();
@@ -433,6 +468,11 @@ document.addEventListener('change', (e) => {
     root.innerHTML = home();
     labelCells();
   }
+  if (el.name === 'paid') {
+    const fields = $('#delivery fieldset');
+    fields.hidden = fields.disabled = el.value !== 'yes';
+    if (!fields.hidden) fields.scrollIntoView({ block: 'nearest' });
+  }
   if (el.name === 'source') {
     const external = el.value === 'csv';
     $('#range').hidden = external;
@@ -442,12 +482,28 @@ document.addEventListener('change', (e) => {
 });
 dialog.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (e.target.id === 'delivery') return;
   const f = e.target,
     data = Object.fromEntries(new FormData(f));
   const submit = f.querySelector('button');
   submit.disabled = true;
   try {
     let destination;
+    if (f.id === 'cash') {
+      await finance.submit(data, f.dataset.type);
+      dialog.close();
+      if (page === 'cod') {
+        codRows = await api('cod');
+        root.innerHTML = finance.dashboard(codRows);
+        $('#search').value = query;
+        $('#filter').value = filter;
+        index = 0;
+        labelCells();
+        renderList();
+      } else await load();
+      notify('Đã ghi nhận giao dịch COD');
+      return;
+    }
     if (f.id === 'shipment') {
       await api('orders', { ...data, cod: Number(data.cod) });
       destination = 'orders';
