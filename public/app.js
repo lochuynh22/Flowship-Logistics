@@ -279,16 +279,28 @@ async function load() {
   const key = Object.hasOwn(pages, route) ? route : 'home';
   try {
     const config = await api('config');
-    const paths = ['orders', 'ledger', 'reports'];
-    if (key === 'cod') paths.push('cod');
-    if (['cash', 'bank'].includes(key)) paths.push('treasury');
-    const data = await Promise.all(paths.map((path) => api(path)));
-    const current =
-      key === 'reports' && data[2].length ? await api('reports/' + (id || data[2][0].id)) : null;
     if (revision !== version) return;
-    [orders, ledger, reports] = data;
-    funds = data[3];
-    codRows = key === 'cod' ? data[3] : [];
+    const paths = {
+      home: ['orders', 'ledger'],
+      orders: ['orders'],
+      ledger: ['ledger'],
+      cod: ['cod'],
+      bank: ['treasury'],
+      cash: ['treasury'],
+      history: ['reports'],
+      reports: id ? [] : ['reports'],
+    };
+    const entries = await Promise.all(paths[key].map(async (path) => [path, await api(path)]));
+    if (revision !== version) return;
+    const data = Object.fromEntries(entries);
+    const reportId = id || data.reports?.[0]?.id;
+    const current = key === 'reports' && reportId ? await api('reports/' + reportId) : null;
+    if (revision !== version) return;
+    orders = data.orders ?? [];
+    ledger = data.ledger ?? [];
+    reports = data.reports ?? [];
+    funds = data.treasury;
+    codRows = data.cod ?? [];
     demo = config.demo;
     report = current;
     page = key;

@@ -99,3 +99,17 @@ test('Giao dịch: thông báo lỗi máy chủ ngoài JSON và cho thử lại'
   await click('Lưu kiểm đếm');
   await p.locator('dialog').waitFor({ state: 'hidden' });
 });
+
+test('Sổ quỹ không phụ thuộc vào API báo cáo, sổ COD hoặc danh sách đơn', async (t) => {
+  const { p, nav } = await open(t, 'cash');
+  await p.getByRole('heading', { name: 'Công nợ shipper' }).waitFor();
+  const paths = [];
+  await p.route('**/api/*', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    paths.push(path);
+    return route.continue();
+  });
+  await nav('Sổ quỹ tiền mặt');
+  await p.getByRole('button', { name: 'Kiểm đếm' }).waitFor();
+  assert.deepEqual(paths, ['/api/config', '/api/treasury']);
+});
