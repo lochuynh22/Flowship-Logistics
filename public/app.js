@@ -280,9 +280,11 @@ function reconciliation() {
 
 async function load() {
   const revision = ++version;
-  const [route, id] = location.hash.slice(1).split('/');
+  const [route, id, ...extra] = location.hash.slice(1).split('/');
   const key = Object.hasOwn(pages, route) ? route : 'home';
   try {
+    if (key === 'reports' && (extra.length || (id && !/^[1-9]\d*$/.test(id))))
+      throw Error('Đường dẫn phiên đối soát không hợp lệ.');
     const config = await api('config');
     if (revision !== version) return;
     const paths = {
@@ -354,7 +356,11 @@ async function load() {
     $('#demo-notice').hidden = !config.online;
   } catch (e) {
     if (revision !== version) return;
-    root.innerHTML = '<p class="warn">' + esc(e.message) + '</p>';
+    root.innerHTML =
+      '<p class="warn" role="alert">' + esc(e.message) + '</p><div class="row">' +
+      btn('retry', 'Thử lại', 'refresh-cw') +
+      (key === 'reports' ? '<a href="#history">Mở lịch sử đối soát</a>' : '') +
+      '</div>';
   }
 }
 function orderForm() {
@@ -463,6 +469,10 @@ document.addEventListener('click', async (e) => {
   if (!target) return;
   const [action, id, state] = target.dataset.action.split(':');
   try {
+    if (action === 'retry') {
+      target.disabled = true;
+      await load();
+    }
     if (action === 'close') dialog.close();
     if (action === 'count') treasury.countForm(funds.cash.find((r) => r.id === Number(id)));
     if (action === 'deposit') treasury.depositForm(id);

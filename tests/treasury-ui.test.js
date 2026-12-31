@@ -139,3 +139,14 @@ test('Chi tiết COD chậm không mở đè biểu mẫu mới', async (t) => {
   await p.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   assert.ok(await p.getByRole('dialog', { name: 'Tạo phiên đối soát' }).isVisible());
 });
+
+test('Liên kết báo cáo sai có lối về lịch sử, lỗi tải tạm thời có thể thử lại', async (t) => {
+  const { p, click, nav } = await open(t, 'cash');
+  await p.goto(p.url().split('#')[0] + '#reports/abc');
+  await p.getByRole('alert').filter({ hasText: 'không hợp lệ' }).waitFor();
+  await p.route('**/api/reports', (route) => route.fulfill({ status: 503, json: { error: 'Bận' } }),
+    { times: 1 });
+  await nav('Mở lịch sử đối soát');
+  await click('Thử lại');
+  await p.getByRole('heading', { name: 'Lịch sử đối soát' }).waitFor();
+});
