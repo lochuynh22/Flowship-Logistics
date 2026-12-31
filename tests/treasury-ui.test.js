@@ -67,3 +67,19 @@ test('FE ngân hàng: tạo giao dịch độc lập, lưu phiên, xác minh mà
   await p.locator('#results tbody tr').first().waitFor();
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
+
+test('Điều hướng: lỗi đến muộn từ sổ quỹ không ghi đè danh sách vận đơn', async (t) => {
+  const { p, nav } = await open(t, 'cash');
+  const { promise: pending, resolve } = Promise.withResolvers();
+  await p.route('**/api/treasury', (route) => resolve(route), { times: 1 });
+  await nav('Sổ quỹ tiền mặt');
+  const request = await pending;
+  await nav('Vận đơn');
+  const heading = p.getByRole('heading', { name: 'Quản lý vận đơn' });
+  await heading.waitFor();
+  const finished = p.waitForEvent('requestfinished', (req) => req.url().endsWith('/treasury'));
+  await request.fulfill({ status: 503, json: { error: 'Quỹ tạm dừng' } });
+  await finished;
+  await p.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.ok(await heading.isVisible());
+});

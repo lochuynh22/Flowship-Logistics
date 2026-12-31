@@ -333,6 +333,7 @@ async function load() {
         '<p class="notice">Demo riêng theo trình duyệt · Chỉ nhập dữ liệu mẫu, không dùng sao kê thật.</p>',
       );
   } catch (e) {
+    if (revision !== version) return;
     root.innerHTML = '<p class="warn">' + esc(e.message) + '</p>';
   }
 }
