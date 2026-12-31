@@ -22,10 +22,15 @@ function validate({ type, amount, method, version, proof, note }) {
     if (
       typeof proof !== 'string' ||
       proof.length > 280000 ||
-      !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(proof) ||
-      !Buffer.from(proof.split(',')[1], 'base64')
-        .subarray(-2)
-        .equals(Buffer.from([255, 217]))
+      !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(proof)
+    )
+      throw new InputError('Minh chứng cần là ảnh JPEG tối đa 200 KB.');
+    const encoded = proof.split(',')[1];
+    const bytes = Buffer.from(encoded, 'base64');
+    if (
+      bytes.length > 200 * 1024 ||
+      bytes.toString('base64').replace(/=+$/, '') !== encoded.replace(/=+$/, '') ||
+      !bytes.subarray(-2).equals(Buffer.from([255, 217]))
     )
       throw new InputError('Minh chứng cần là ảnh JPEG tối đa 200 KB.');
   }

@@ -149,3 +149,14 @@ test('BE COD: đối soát từ sổ vận đơn hiển thị kết quả, khôn
   assert.deepEqual(state.reconciliation, { id: report.id, status: 'matched' });
   assert.equal(state.debt, 500000);
 });
+
+test('API: chặn minh chứng quá 200 KiB ngay cả khi base64 dưới 280000 ký tự', async (t) => {
+  const api = await fixture(t);
+  const image = Buffer.alloc(200 * 1024 + 1);
+  image.set([0xff, 0xd8, 0xff]);
+  image.set([0xff, 0xd9], image.length - 2);
+  const proof = 'data:image/jpeg;base64,' + image.toString('base64');
+  assert.ok(proof.length < 280000);
+  await api('', { ...event('collect', 100, 0), proof }, 400);
+  assert.equal((await api()).version, 0);
+});
