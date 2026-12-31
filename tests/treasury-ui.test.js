@@ -83,3 +83,19 @@ test('Điều hướng: lỗi đến muộn từ sổ quỹ không ghi đè danh
   await p.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   assert.ok(await heading.isVisible());
 });
+
+test('Giao dịch: thông báo lỗi máy chủ ngoài JSON và cho thử lại', async (t) => {
+  const { p, click, nav, field } = await open(t, 'cash');
+  await nav('Sổ quỹ tiền mặt');
+  await click('Kiểm đếm');
+  await field('amount').fill('150000');
+  await p.route('**/api/treasury/cash/*', (route) =>
+    route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' }),
+    { times: 1 },
+  );
+  await click('Lưu kiểm đếm');
+  await p.getByRole('alert').filter({ hasText: 'HTTP 502' }).waitFor();
+  assert.equal(await field('amount').inputValue(), '150000');
+  await click('Lưu kiểm đếm');
+  await p.locator('dialog').waitFor({ state: 'hidden' });
+});
