@@ -3,6 +3,10 @@ import { InputError, reconcile } from './match.js';
 export function route(store, url, method, body, config) {
   const send = (data, status = 200) =>
     data ? { status, data } : { status: 404, data: { error: 'Không tìm thấy dữ liệu.' } };
+  if (method === 'GET' && url === '/api/treasury') return send(store.treasury());
+  if (method === 'POST' && url === '/api/treasury/bank') return send(store.deposit(body), 201);
+  const count = url.match(/^\/api\/treasury\/cash\/(\d+)$/);
+  if (method === 'POST' && count) return send(store.countCash(Number(count[1]), body), 201);
   const cod = url.match(/^\/api\/cod\/(FS\d+)(?:\/proof\/(\d+))?$/);
   if (method === 'GET' && url === '/api/cod') return send(store.codList());
   if (method === 'GET' && cod)
@@ -24,10 +28,12 @@ export function route(store, url, method, body, config) {
     if (url === '/api/reports') {
       if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100)
         throw new InputError('Cần tên phiên tối đa 100 ký tự.');
+      if (['sim', 'cash'].includes(body.source))
+        return send(store.settle(body.source, body.name.trim()), 201);
       let ledger = body.ledger;
       if (body.source === 'orders') {
         const entries = store
-          .ledger()
+          .bankLedger()
           .filter((x) => (!body.from || x.date >= body.from) && (!body.to || x.date <= body.to));
         ledger = [
           'date,reference,amount',

@@ -1,3 +1,4 @@
+import { treasuryStore } from './treasury.js';
 import { DatabaseSync } from 'node:sqlite';
 import { eligible, moves, localDay } from '../public/rules.js';
 import { InputError } from './match.js';
@@ -35,15 +36,16 @@ export function openStore(path) {
     }
   }
   function save(name, { rows, totals }, internal = false) {
-    return transaction(() => {
-      const id = db
-        .prepare('INSERT INTO reports(name,created,totals) VALUES(?,?,?)')
-        .run(name, new Date().toISOString(), JSON.stringify(totals)).lastInsertRowid;
-      if (internal) db.prepare('INSERT INTO order_reports VALUES(?)').run(id);
-      const insert = db.prepare('INSERT INTO entries VALUES(?,?,?)');
-      for (const row of rows) insert.run(id, row.ref, JSON.stringify(row));
-      return id;
-    });
+    return transaction(() => saveSnapshot(name, { rows, totals }, internal));
+  }
+  function saveSnapshot(name, { rows, totals }, internal) {
+    const id = db
+      .prepare('INSERT INTO reports(name,created,totals) VALUES(?,?,?)')
+      .run(name, new Date().toISOString(), JSON.stringify(totals)).lastInsertRowid;
+    if (internal) db.prepare('INSERT INTO order_reports VALUES(?)').run(id);
+    const insert = db.prepare('INSERT INTO entries VALUES(?,?,?)');
+    for (const row of rows) insert.run(id, row.ref, JSON.stringify(row));
+    return id;
   }
   function get(id) {
     const report = db.prepare('SELECT * FROM reports WHERE id=?').get(id);
@@ -60,12 +62,14 @@ export function openStore(path) {
       rows.set(lref, { ...a, bank: b.bank, right: b.right, status: 'manual', delta: 0, confirmed });
       rows.delete(bref);
     }
-    return { ...report, totals: JSON.parse(report.totals), rows: [...rows.values()] };
+    const meta = db.prepare('SELECT channel FROM report_channels WHERE report=?').get(id);
+    return { ...report, ...meta, totals: JSON.parse(report.totals), rows: [...rows.values()] };
   }
   function pair(id, left, right) {
     return transaction(() => {
       const report = get(id);
       if (!report) return null;
+      if (report.channel) throw new Conflict('Phiên theo phương thức chỉ đối chiếu đúng mã.');
       const find = (ref) => report.rows.find((row) => row.ref === ref);
       if (!eligible(find(left), find(right)))
         throw new Conflict('Cặp này không hợp lệ hoặc đã được ghép.');
@@ -111,6 +115,7 @@ export function openStore(path) {
   }
   return {
     ...cod,
+    ...treasuryStore(db, transaction, saveSnapshot, get),
     record: (ref, data) => transaction(() => cod.record(ref, data)),
     save,
     get,

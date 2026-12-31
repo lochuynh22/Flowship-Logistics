@@ -45,13 +45,16 @@ function readCsv(text, label) {
 }
 
 export function reconcile(ledgerCsv, bankCsv) {
+  return reconcileEntries(readCsv(ledgerCsv, 'Sổ nội bộ'), readCsv(bankCsv, 'Sao kê'));
+}
+export function reconcileEntries(ledgerCsv, bankCsv) {
   const groups = new Map();
   const totals = { ledger: 0, bank: 0 };
   for (const [side, text, label] of [
     ['ledger', ledgerCsv, 'Sổ nội bộ'],
     ['bank', bankCsv, 'Sao kê'],
   ]) {
-    for (const entry of readCsv(text, label)) {
+    for (const entry of text) {
       const ref = entry.reference.toUpperCase();
       if (!groups.has(ref)) groups.set(ref, { ref, ledger: [], bank: [] });
       groups.get(ref)[side].push(entry);
