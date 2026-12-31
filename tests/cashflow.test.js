@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { reconcile } from '../server/match.js';
 import { openStore } from '../server/store.js';
 import { summary, exportCsv, ledgerTotal } from '../public/report.js';
+import { localDay, localTimestamp } from '../public/rules.js';
 import { parse } from 'csv-parse/sync';
 const input = (lines) => 'date,reference,amount\n' + lines.map((s) => '2026-12-30,' + s).join('\n');
 const run = (a, b) => reconcile(input(a), input(b));
@@ -53,4 +54,11 @@ test('Xuất kiểm quỹ: tên trạng thái theo kênh khớp với giao diệ
     'Đã khớp quỹ', 'Đã khớp quỹ', 'Chờ kiểm đếm',
   ]);
   assert.equal(parse(exportCsv(rows, 'sim'), { bom: true })[1][1], 'Khớp tự động');
+});
+
+test('Mốc đầu ngày tại Việt Nam thống nhất giữa sổ và lịch sử giao dịch', () => {
+  const time = '2026-12-31T17:05:00.000Z';
+  assert.equal(localDay(new Date(time)), '2027-01-01');
+  assert.match(localTimestamp(time), /01\/01\/2027/);
+  assert.match(localTimestamp(time), /00:05:00/);
 });

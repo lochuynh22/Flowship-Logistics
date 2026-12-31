@@ -1,4 +1,4 @@
-import { statuses } from './rules.js';
+import { statuses, localTimestamp } from './rules.js';
 
 const names = { collect: 'Thu từ khách', remit: 'Báo nộp tiền', confirm: 'Xác nhận thực nhận' };
 const limits = { collect: 'customerDue', remit: 'toRemit', confirm: 'pending' };
@@ -99,7 +99,7 @@ export function financeUI({ btn, esc, link, table, tile, panel, title, popup, ap
     .filter((k) => r[limits[k]] > 0)
     .map((k) => btn('cash:' + k, names[k], '', k === 'confirm' ? 'primary' : ''))
     .join('')}</div>
-  <h3>Lịch sử thu nộp</h3>${r.events.map((e) => `<div class="entry"><b>${names[e.type]} · ${money(e.amount)}</b><p>${e.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'} · ${new Date(e.time).toLocaleString('vi-VN')}</p>${esc(e.note)} ${e.hasProof ? btn('proof:' + e.id, 'Xem ảnh', 'image', 'text') : ''}</div>`).join('') || '<p>Chưa ghi nhận khoản thu nào.</p>'}`,
+  <h3>Lịch sử thu nộp</h3>${r.events.map((e) => `<div class="entry"><b>${names[e.type]} · ${money(e.amount)}</b><p>${e.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'} · ${localTimestamp(e.time)}</p>${esc(e.note)} ${e.hasProof ? btn('proof:' + e.id, 'Xem ảnh', 'image', 'text') : ''}</div>`).join('') || '<p>Chưa ghi nhận khoản thu nào.</p>'}`,
     );
   }
   function form(type) {
