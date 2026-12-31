@@ -1,4 +1,4 @@
-import { InputError, readCsv, reconcile, reconcileEntries } from './match.js';
+import { InputError, isCalendarDate, readCsv, reconcile, reconcileEntries } from './match.js';
 
 export function route(store, url, method, body, config) {
   const send = (data, status = 200) =>
@@ -32,9 +32,15 @@ export function route(store, url, method, body, config) {
         return send(store.settle(body.source, body.name.trim()), 201);
       let result;
       if (body.source === 'orders') {
+        const { from, to } = body;
+        for (const day of [from, to]) {
+          if (day != null && day !== '' && !isCalendarDate(day))
+            throw new InputError('Ngày đối soát cần đúng định dạng YYYY-MM-DD.');
+        }
+        if (from && to && from > to) throw new InputError('Ngày kết thúc phải từ ngày bắt đầu.');
         const entries = store
           .bankLedger()
-          .filter((x) => (!body.from || x.date >= body.from) && (!body.to || x.date <= body.to));
+          .filter((x) => (!from || x.date >= from) && (!to || x.date <= to));
         result = reconcileEntries(
           entries.map((entry) => ({ ...entry, description: '' })),
           readCsv(body.bank, 'Sao kê'),
