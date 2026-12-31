@@ -45,3 +45,12 @@ test('Sổ COD: tổng trên 9000 đơn lớn giữ chính xác đến đồng c
   assert.equal(ledgerTotal(rows), 10001n * 999999999999n);
   assert.equal(ledgerTotal([]), 0n);
 });
+
+test('Xuất kiểm quỹ: tên trạng thái theo kênh khớp với giao diện', () => {
+  const { rows } = run(['PT1,20', 'PT2,10'], ['PT1,20']);
+  const cash = parse(exportCsv(rows, 'cash'), { bom: true });
+  assert.deepEqual(cash.slice(1).map((line) => line[1]), [
+    'Đã khớp quỹ', 'Đã khớp quỹ', 'Chờ kiểm đếm',
+  ]);
+  assert.equal(parse(exportCsv(rows, 'sim'), { bom: true })[1][1], 'Khớp tự động');
+});
