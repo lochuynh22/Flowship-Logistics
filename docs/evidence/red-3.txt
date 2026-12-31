@@ -1,0 +1,35 @@
+
+> so-khop@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.js
+
+✔ DB: lịch sử và chi tiết giữ nguyên sau mở lại (14.2055ms)
+✔ DB: lỗi ghi dòng thứ hai phải hoàn tác cả phiên (13.034ms)
+✔ API: từ chối CSV lỗi, tạo, tra cứu, trả 404 và không ghi trùng khi đọc (38.4766ms)
+✖ FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất và mở lại trên điện thoại (4560.259ms)
+✔ COD: chỉ ghi nhận đơn đã giao, không chuyển tắt hoặc thu hai lần (67.9869ms)
+✔ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (19.4861ms)
+✔ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (3.9507ms)
+✔ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (1.3813ms)
+✔ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (1.8265ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5602.3774
+
+✖ failing tests:
+
+test at tests\browser.test.js:7:1
+✖ FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất và mở lại trên điện thoại (4560.259ms)
+  locator.click: Timeout 4000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('button', { name: 'Tạo vận đơn', exact: true })[22m
+  
+      at click (.\tests\browser.test.js:17:64)
+      at TestContext.<anonymous> (.\tests\browser.test.js:21:9) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('button', { name: 'Tạo vận đơn', exact: true })" ]
+  }
