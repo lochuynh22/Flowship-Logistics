@@ -1,6 +1,6 @@
 import { treasuryUI } from './treasury.js';
 import { financeUI, matches, filters } from './cod.js';
-import { stages, moves, localDay, eligible } from './rules.js';
+import { stages, moves, localDay, localTimestamp, eligible } from './rules.js';
 import { summary, exportCsv, ledgerTotal, reportStatuses } from './report.js';
 const $ = (s) => document.querySelector(s);
 const root = $('#app'),
@@ -228,7 +228,7 @@ function renderList() {
         items
           .map(
             (r) =>
-              `<tr><td>${esc(r.name)}</td><td>${new Date(r.created).toLocaleString('vi-VN')}</td><td><a href="#reports/${r.id}">Xem kết quả →</a></td></tr>`,
+              `<tr><td>${esc(r.name)}</td><td>${localTimestamp(r.created)}</td><td><a href="#reports/${r.id}">Xem kết quả →</a></td></tr>`,
           )
           .join(''),
       );
@@ -242,7 +242,7 @@ function reconciliation() {
   const head = title(
     'Đối soát dòng tiền',
     report
-      ? esc(report.name) + ' · ' + new Date(report.created).toLocaleString('vi-VN')
+      ? esc(report.name) + ' · ' + localTimestamp(report.created)
       : 'Đối chiếu tiền thu hộ với sao kê ngân hàng.',
     (report ? btn('export', 'Xuất CSV', 'download') : '') + createReport(),
   );
@@ -398,7 +398,7 @@ function detail(i) {
     badge(r.status) +
       entries(leftLabel(), r.ledger) +
       entries(rightLabel(), r.bank) +
-      (r.confirmed ? '<p>Đã xác nhận ' + new Date(r.confirmed).toLocaleString('vi-VN') + '</p>' : '') +
+      (r.confirmed ? '<p>Đã xác nhận ' + localTimestamp(r.confirmed) + '</p>' : '') +
       (possible.length
         ? `<form id="pair" data-index="${i}"><label>Gợi ý cùng số tiền, lệch tối đa 3 ngày<select name="candidate" required>${possible.length > 1 ? '<option value="">Chọn giao dịch</option>' : ''}${possible
             .map(({ x, j }) => {

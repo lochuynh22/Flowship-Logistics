@@ -14,6 +14,16 @@ export const statuses = {
   ledgerOnly: 'Chỉ có trong sổ',
   bankOnly: 'Chỉ có sao kê',
 };
+const vietnamTime = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+export const localTimestamp = (value) => vietnamTime.format(new Date(value));
 export const localDay = (date = new Date()) =>
   date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 export function eligible(a, b) {
