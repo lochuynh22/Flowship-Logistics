@@ -46,3 +46,23 @@ test('FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất v�
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);
 });
+
+test('FE: hai CSV, tìm và lọc lệch tiền, xem đủ cột trên màn hình 390px',async t=>{
+  const server=createApp(':memory:');
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(4000);
+  await page.goto('http://127.0.0.1:'+server.address().port+'/#reports');
+  await page.getByRole('button',{name:'Tạo phiên'}).click();
+  await page.locator('[name=source]').selectOption('csv');
+  for(const name of ['ledger','bank'])await page.locator('[name='+name+']').setInputFiles('public/'+name+'.csv');
+  await page.getByRole('button',{name:'Chạy đối soát'}).click();
+  await page.locator('#filter').selectOption('mismatch');
+  await page.locator('#search').fill('fs10002');
+  assert.equal(await page.locator('tbody tr').count(),1);
+  assert.match(await page.locator('tbody').innerText(),/5\.000/);
+  assert.ok(await page.locator('.scroll').evaluate(el=>el.scrollWidth<=el.clientWidth));
+});
