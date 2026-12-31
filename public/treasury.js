@@ -12,7 +12,7 @@ export function treasuryUI({ btn, esc, money, date, link, table, tile, panel, ti
     return (
       title(
         'Sổ quỹ tiền mặt',
-        'Mỗi lần công ty xác nhận nhận tiền mặt tạo một phiếu thu.',
+        'Mỗi lần công ty xác nhận thực nhận bằng tiền mặt sẽ tạo một phiếu thu.',
         btn('settle:cash', 'Đối soát quỹ', 'scale', 'primary'),
       ) +
       `<div class="tiles">${tile('Tổng phiếu thu', money(sum(cash)), 'wallet', 'violet', cash.length + ' phiếu')}

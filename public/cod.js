@@ -82,6 +82,18 @@ export function financeUI({ btn, esc, link, table, tile, panel, title, popup, ap
    ${r.events.some((e) => e.type === 'confirm' && e.method === 'cash') ? '<a href="#cash" data-action="close">Sổ quỹ tiền mặt ↗</a>' : ''}
    ${r.events.some((e) => e.type === 'confirm' && e.method === 'transfer') ? '<a href="#bank" data-action="close">Ngân hàng giả lập ↗</a>' : ''}
   </div>
+  ${Object.entries(r.channels || {})
+    .map(
+      ([key, item]) =>
+        '<p>' +
+        (key === 'cash' ? 'Phiên quỹ' : 'Ngân hàng giả lập') +
+        ' gần nhất · <a data-action="close" href="#reports/' +
+        item.id +
+        '">' +
+        esc(key === 'cash' && item.status === 'ledgerOnly' ? 'Chờ kiểm đếm' : statuses[item.status]) +
+        ' ↗</a></p>',
+    )
+    .join('')}
   <p>Phiên CSV gần nhất · ${rec ? `<a href="#reports/${rec.id}" data-action="close">${statuses[rec.status]} ↗</a>` : 'Chưa có phiên nội bộ'}</p>
   <div class="row cod-actions">${Object.keys(limits)
     .filter((k) => r[limits[k]] > 0)

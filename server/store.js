@@ -113,9 +113,27 @@ export function openStore(path) {
       return { ...row, status, updated: localDay() };
     });
   }
+  const funds = treasuryStore(db, transaction, saveSnapshot, get);
   return {
     ...cod,
-    ...treasuryStore(db, transaction, saveSnapshot, get),
+    ...funds,
+    codDetail(ref) {
+      const detail = cod.codDetail(ref);
+      if (!detail) return null;
+      const channels = {};
+      for (const key of ['cash', 'sim']) {
+        const id = db
+          .prepare('SELECT max(report) AS id FROM report_channels WHERE channel=?')
+          .get(key).id;
+        if (!id) continue;
+        const rows = get(id).rows.filter((r) =>
+          key === 'cash' ? r.ledger[0]?.description.startsWith(ref + ' · ') : r.ref === ref,
+        );
+        if (rows.length)
+          channels[key] = { id, status: rows.find((r) => r.status !== 'matched')?.status || 'matched' };
+      }
+      return { ...detail, channels };
+    },
     record: (ref, data) => transaction(() => cod.record(ref, data)),
     save,
     get,

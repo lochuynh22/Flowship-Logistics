@@ -1,4 +1,4 @@
-import { InputError, reconcile } from './match.js';
+import { InputError, readCsv, reconcile, reconcileEntries } from './match.js';
 
 export function route(store, url, method, body, config) {
   const send = (data, status = 200) =>
@@ -30,17 +30,17 @@ export function route(store, url, method, body, config) {
         throw new InputError('Cần tên phiên tối đa 100 ký tự.');
       if (['sim', 'cash'].includes(body.source))
         return send(store.settle(body.source, body.name.trim()), 201);
-      let ledger = body.ledger;
+      let result;
       if (body.source === 'orders') {
         const entries = store
           .bankLedger()
           .filter((x) => (!body.from || x.date >= body.from) && (!body.to || x.date <= body.to));
-        ledger = [
-          'date,reference,amount',
-          ...entries.map((x) => [x.date, x.reference, x.amount].join(',')),
-        ].join('\n');
-      }
-      const id = store.save(body.name.trim(), reconcile(ledger, body.bank), body.source === 'orders');
+        result = reconcileEntries(
+          entries.map((entry) => ({ ...entry, description: '' })),
+          readCsv(body.bank, 'Sao kê'),
+        );
+      } else result = reconcile(body.ledger, body.bank);
+      const id = store.save(body.name.trim(), result, body.source === 'orders');
       return send(store.get(id), 201);
     }
   }

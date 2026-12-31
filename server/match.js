@@ -7,7 +7,7 @@ function safe(value, label) {
   return value;
 }
 
-function readCsv(text, label) {
+export function readCsv(text, label) {
   const reject = (message) => {
     throw new InputError(label + ': ' + message);
   };
