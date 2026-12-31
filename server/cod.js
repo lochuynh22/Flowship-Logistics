@@ -51,7 +51,8 @@ export function codStore(db) {
   // Only internally sourced reports are meaningful for a shipment.
   const base = `
  SELECT o.ref,o.driver,o.cod,o.updated AS date,
-   (SELECT max(e.report) FROM entries e JOIN order_reports r ON r.report=e.report WHERE e.ref=o.ref) AS report,
+   (SELECT max(e.report) FROM entries e JOIN order_reports r ON r.report=e.report WHERE e.ref=o.ref
+      AND json_array_length(e.payload, '$.ledger') > 0) AS report,
    count(c.id) AS version,
    coalesce(sum(c.amount) FILTER (WHERE c.type='collect'),0) AS collected,
    coalesce(sum(c.amount) FILTER (WHERE c.type='remit'),0) AS remitted,
