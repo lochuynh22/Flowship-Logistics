@@ -6,7 +6,7 @@ const saveLabel = { collect: 'Ghi nhận thu tiền', remit: 'Lưu báo nộp', 
 const money = (value) => value.toLocaleString('vi-VN') + ' ₫';
 const total = (items, field) => items.reduce((sum, item) => sum + BigInt(item[field]), 0n);
 export const filters = {
-  customerDue: 'Khách còn thiếu',
+  customerDue: 'COD chưa ghi thu',
   toRemit: 'Cần nộp tiền',
   pending: 'Chờ xác nhận',
   debt: 'Có công nợ',
@@ -31,7 +31,7 @@ export function financeUI({ btn, esc, link, table, tile, panel, title, popup, ap
         'Công nợ = tiền shipper đã thu − tiền công ty xác nhận đã nhận.',
         btn('newReport', 'Tạo phiên đối soát', 'arrow-left-right', 'primary'),
       ) +
-      `<div class="tiles">${tile('Khách còn thiếu', money(total(rows, 'customerDue')), 'users', 'orange')}${tile('Shipper đã thu', money(total(rows, 'collected')), 'wallet', 'blue')}${tile('Công ty đã nhận', money(total(rows, 'received')), 'landmark', 'green')}${tile('Công nợ shipper', money(total(rows, 'debt')), 'clock', 'rose', 'Chờ xác nhận ' + money(total(rows, 'pending')))}</div>
+      `<div class="tiles">${tile('COD chưa ghi thu', money(total(rows, 'customerDue')), 'users', 'orange')}${tile('Shipper đã thu', money(total(rows, 'collected')), 'wallet', 'blue')}${tile('Công ty đã nhận', money(total(rows, 'received')), 'landmark', 'green')}${tile('Công nợ shipper', money(total(rows, 'debt')), 'clock', 'rose', 'Chờ xác nhận ' + money(total(rows, 'pending')))}</div>
    <article class="list drivers"><div class="bar"><h2>Tổng hợp theo shipper</h2><small>Chọn tên để lọc vận đơn</small></div>${table(['Shipper', 'Đã thu', 'Đã báo nộp', 'Công ty nhận', 'Chưa nộp', 'Chờ xác nhận', 'Công nợ'], byDriver.map(([driver, items]) => `<tr><td>${link('driver:' + rows.indexOf(items[0]), driver)}</td>${['collected', 'remitted', 'received', 'toRemit', 'pending', 'debt'].map((key) => `<td class="${key === 'debt' && total(items, key) ? 'warn' : ''}">${money(total(items, key))}</td>`).join('')}</tr>`).join(''))}</article>` +
       panel('Thu hộ theo vận đơn', filters)
     );
@@ -65,7 +65,7 @@ export function financeUI({ btn, esc, link, table, tile, panel, title, popup, ap
     const rec = r.reconciliation;
     const values = {
       'COD dự kiến': r.cod,
-      'Khách còn thiếu': r.customerDue,
+      'COD chưa ghi thu': r.customerDue,
       'Shipper đã thu': r.collected,
       'Đã báo nộp': r.remitted,
       'Công ty nhận': r.received,

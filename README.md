@@ -1,3 +1,5 @@
+[Quản lý thu hộ và công nợ shipper](https://flowship-logistics-loc.vercel.app/#cod) · [Hướng dẫn COD](docs/cod.md) · [31 test FE, BE và SQLite](docs/evidence/cod-green-driver.txt)
+
 [Mở Flowship trên Vercel](https://flowship-logistics-loc.vercel.app) · [Thử đối soát COD](https://flowship-logistics-loc.vercel.app/#reports)
 
 # Flowship · Quản lý giao vận và đối soát COD

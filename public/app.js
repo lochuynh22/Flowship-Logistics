@@ -37,6 +37,7 @@ let page,
   report,
   period = 7,
   index = 0,
+  selectedDriver = null,
   query = '',
   filter = '',
   demo = false,
@@ -162,7 +163,11 @@ function renderList() {
   const textMatch = (s) => s.toLowerCase().includes(query.toLowerCase().trim());
   let list, render;
   if (page === 'cod') {
-    list = codRows.filter((r) => matches(r, filter) && textMatch(r.ref + ' ' + r.driver));
+    list = codRows.filter(
+      (r) =>
+        matches(r, filter) &&
+        (selectedDriver === null ? textMatch(r.ref + ' ' + r.driver) : r.driver === selectedDriver),
+    );
     render = finance.render;
   } else if (page === 'orders') {
     list = orders.filter(
@@ -259,6 +264,7 @@ async function load() {
     demo = config.demo;
     report = current;
     page = key;
+    selectedDriver = null;
     filter = query = '';
     index = 0;
     $('nav').innerHTML = Object.entries(pages)
@@ -403,7 +409,7 @@ document.addEventListener('click', async (e) => {
     if (action === 'newReport') reportForm();
     if (action === 'cod') await finance.detail(id);
     if (action === 'driver') {
-      query = codRows[Number(id)].driver;
+      query = selectedDriver = codRows[Number(id)].driver;
       index = 0;
       filter = '';
       $('#filter').value = '';
@@ -451,6 +457,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'search') {
+    selectedDriver = null;
     query = e.target.value;
     index = 0;
     renderList();
