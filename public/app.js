@@ -54,8 +54,14 @@ async function api(path, data) {
       ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
       : {},
   );
-  const result = await response.json();
-  if (!response.ok) throw Error(result.error);
+  if (response.status === 413) throw Error('Yêu cầu quá lớn. Hãy giảm dung lượng tệp.');
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw Error('Máy chủ trả về dữ liệu không hợp lệ (HTTP ' + response.status + ').');
+  }
+  if (!response.ok) throw Error(result?.error || 'Yêu cầu thất bại (HTTP ' + response.status + ').');
   return result;
 }
 function notify(message) {
