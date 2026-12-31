@@ -356,6 +356,15 @@ function orderForm() {
  <button class="primary">Lưu vận đơn</button></form>`,
   );
 }
+async function readStatement(file) {
+  const bytes = await file.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw Error(file.name + ' không phải UTF-8. Hãy lưu lại dưới dạng CSV UTF-8.');
+  }
+}
+
 function reportForm() {
   popup(
     'Tạo phiên đối soát',
@@ -593,8 +602,8 @@ dialog.addEventListener('submit', async (e) => {
         throw Error('Ngày kết thúc phải từ ngày bắt đầu.');
       if (data.bank.size + (data.ledger?.size ?? 0) > 6 * 1024 * 1024)
         throw Error('Tổng dữ liệu quá 6 MB.');
-      data.bank = await data.bank.text();
-      if (data.ledger) data.ledger = await data.ledger.text();
+      data.bank = await readStatement(data.bank);
+      if (data.ledger) data.ledger = await readStatement(data.ledger);
       const created = await api('reports', data);
       destination = 'reports/' + created.id;
     } else {
