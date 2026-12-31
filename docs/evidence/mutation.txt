@@ -1,0 +1,31 @@
+✔ COD: chỉ ghi nhận đơn đã giao, không chuyển tắt hoặc thu hai lần (61.8096ms)
+✖ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (12.0218ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 168.0195
+
+✖ failing tests:
+
+test at tests\logistics.test.js:34:1
+✖ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (12.0218ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 409
+  
+      at tests/logistics.test.js:11:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (tests/logistics.test.js:42:2)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

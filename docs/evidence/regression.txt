@@ -1,0 +1,28 @@
+
+> so-khop@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.js
+
+✔ DB: lịch sử và chi tiết giữ nguyên sau mở lại (36.0413ms)
+✔ DB: lỗi ghi dòng thứ hai phải hoàn tác cả phiên (29.877ms)
+✔ API: từ chối CSV lỗi, tạo, tra cứu, trả 404 và không ghi trùng khi đọc (38.412ms)
+✔ DB: lưu cặp sau khởi động lại và cô lập hai phiên cùng mã (46.7403ms)
+✔ FE: vận đơn → COD → nhập sao kê → duyệt ghép → xuất và mở lại trên điện thoại (1640.1544ms)
+✔ FE: hai CSV, tìm và lọc lệch tiền, xem đủ cột trên màn hình 390px (944.7415ms)
+✔ COD-01: lệch bù trừ và trùng mã tổng bằng 0 vẫn cần kiểm tra (5.0044ms)
+✔ COD-02: xác nhận ghép chỉ đổi phân loại, giữ số tiền và dấu vết hai nguồn (1.5323ms)
+✔ COD-03: báo cáo giữ dấu tiền, mã trùng, tránh công thức bảng tính (1.0437ms)
+✔ COD: chỉ ghi nhận đơn đã giao, không chuyển tắt hoặc thu hai lần (64.3702ms)
+✔ Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể ghép, ngăn ghép lặp (19.252ms)
+✔ COD: không tính đơn hoàn, hủy hoặc miễn thu hộ (12.7633ms)
+✔ COD: chỉ ghép một lần khi hai yêu cầu xác nhận đến cùng lúc (7.2374ms)
+✔ BE: chuẩn hóa mã, giữ ngày nguồn và phân biệt chiều tiền (5.3555ms)
+✔ BE: thiếu nguồn và mã trùng không bị tự ghép hay mất dòng (1.7192ms)
+✔ BE: từ chối ngày sai, số lẻ, mã rỗng, thiếu cột và tổng vượt giới hạn (1.788ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3448.5115

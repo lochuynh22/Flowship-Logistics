@@ -8,7 +8,7 @@ async function client(t){
  t.after(()=>app.close());
  return async(path,body,status=200)=>{
    const res=await fetch('http://127.0.0.1:'+app.address().port+'/api/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});
-   assert.equal(res.status,status);
+   if(Array.isArray(status))assert.ok(status.includes(res.status));else assert.equal(res.status,status);
    return res.json();
  };
 }
@@ -49,4 +49,23 @@ test('Đối soát: nhiều gợi ý, sai ngày hoặc sai dấu không thể gh
  assert.deepEqual(await api(path),result);
  const next=await api('reports',{name:'Kỳ 2',ledger,bank},201);
  assert.equal(next.rows.length,6);
+});
+
+test('COD: không tính đơn hoàn, hủy hoặc miễn thu hộ',async t=>{
+ const api=await client(t);
+ for(const [cod,steps] of [[90000,['shipping','returned']],[55000,['cancelled']],[0,['shipping','delivered']]]){
+   const order=await api('orders',{recipient:'Hạ',address:'Huế',phone:'0900000000',driver:'Sơn',cod},201);
+   for(const status of steps)await api('orders/'+order.ref,{status});
+ }
+ assert.deepEqual(await api('ledger'),[]);
+});
+test('COD: chỉ ghép một lần khi hai yêu cầu xác nhận đến cùng lúc',async t=>{
+ const api=await client(t);
+ const head='date,reference,amount\n2026-12-30,';
+ const {id}=await api('reports',{name:'Xác nhận',ledger:head+'FS1,5000',bank:head+'X,5000'},201);
+ const path='reports/'+id;
+ const send=()=>api(path+'/pairs',{left:'FS1',right:'X'},[200,409]);
+ const results=await Promise.all([send(),send()]);
+ assert.equal(results.filter(x=>x.error).length,1);
+ assert.equal((await api(path)).rows[0].status,'manual');
 });

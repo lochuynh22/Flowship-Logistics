@@ -57,3 +57,19 @@ test('API: từ chối CSV lỗi, tạo, tra cứu, trả 404 và không ghi tr�
   assert.equal((await fetch(url+'/9999')).status,404);
   assert.equal((await (await fetch(url)).json()).length,1);
 });
+
+test('DB: lưu cặp sau khởi động lại và cô lập hai phiên cùng mã',t=>{
+ const file=temp(t);
+ const data=reconcile(ledger,bank.replace('A,200','X,250'));
+ const first=openStore(file);
+ const id=first.save('Một',data);
+ const other=first.save('Hai',data);
+ const result=first.pair(id,'A','X');
+ first.close();
+ const second=openStore(file);
+ try{
+   assert.deepEqual(second.get(id),result);
+   assert.deepEqual(second.get(other).rows,data.rows);
+   assert.throws(()=>second.pair(id,'A','X'),/đã được ghép/);
+ }finally{second.close()}
+});
