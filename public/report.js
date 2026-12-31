@@ -14,7 +14,7 @@ function cell(value) {
   const text = /^\s*[=+@-]/.test(value) ? "'" + value : value;
   return '"' + text.replaceAll('"', '""') + '"';
 }
-export function exportCsv(rows) {
+export function exportCsv(rows, channel) {
   const result = [
     ['Nhóm', 'Trạng thái', 'Nguồn', 'Ngày', 'Mã', 'Số tiền VND', 'Diễn giải', 'Thời điểm ghép'],
   ];
@@ -23,8 +23,16 @@ export function exportCsv(rows) {
       for (const item of row[source])
         result.push([
           i + 1,
-          statuses[row.status],
-          source === 'ledger' ? 'Sổ' : 'Sao kê',
+          channel === 'cash' && row.status === 'ledgerOnly' ? 'Chờ kiểm đếm' : statuses[row.status],
+          channel === 'cash'
+            ? source === 'ledger'
+              ? 'Phiếu thu'
+              : 'Kiểm đếm'
+            : source === 'ledger'
+              ? 'Sổ'
+              : channel === 'sim'
+                ? 'Sao kê giả lập'
+                : 'Sao kê',
           item.date,
           item.reference,
           item.amount,

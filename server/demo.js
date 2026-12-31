@@ -69,7 +69,7 @@ export function seed(store) {
         type,
         amount: value,
         version,
-        method: type === 'collect' ? 'cash' : 'transfer',
+        method: type === 'collect' || i % 2 === 0 ? 'cash' : 'transfer',
         note: 'Dữ liệu mẫu',
       });
     log('collect', amount, 0);
@@ -78,4 +78,18 @@ export function seed(store) {
     if (i % 5 === 2) return;
     log('confirm', i % 5 === 3 ? amount - 50000 : amount, 2);
   });
+  const { cash, transfers } = store.treasury();
+  if (cash[1]) store.countCash(cash[1].id, { amount: cash[1].amount });
+  if (cash[2]) store.countCash(cash[2].id, { amount: cash[2].amount - 10000 });
+  transfers
+    .slice(1, 3)
+    .forEach((t, i) =>
+      store.deposit({
+        ref: t.ref,
+        amount: t.amount - i * 5000,
+        code: 'DEMO' + i,
+        status: 'success',
+        date: t.date,
+      }),
+    );
 }

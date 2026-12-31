@@ -1,3 +1,4 @@
+import { treasuryUI } from './treasury.js';
 import { financeUI, matches, filters } from './cod.js';
 import { stages, moves, statuses, localDay, eligible } from './rules.js';
 import { summary, exportCsv } from './report.js';
@@ -16,7 +17,7 @@ const date = (d) => d.slice(0, 10).split('-').reverse().join('/');
 const day = (n) => localDay(new Date(Date.now() - 86400000 * n));
 const btn = (a, label, i = '', cls = '') =>
   `<button type="button" data-action="${a}" class="${cls}">${i ? icon(i) : ''}${label}</button>`;
-const badge = (k) => `<span class="badge ${k}">${stages[k] || statuses[k]}</span>`;
+const badge = (k) => `<span class="badge ${k}">${stages[k] || reportLabels()[k]}</span>`;
 const options = (obj) =>
   Object.entries(obj)
     .map(([key, value]) => `<option value="${key}">${value}</option>`)
@@ -26,10 +27,13 @@ const pages = {
   orders: ['package', 'Vận đơn'],
   ledger: ['wallet', 'Sổ thu hộ'],
   cod: ['hand-coins', 'Công nợ shipper'],
+  cash: ['banknote', 'Sổ quỹ tiền mặt'],
+  bank: ['landmark', 'Ngân hàng giả lập'],
   reports: ['arrow-left-right', 'Đối soát'],
   history: ['history', 'Lịch sử'],
 };
 let page,
+  funds,
   codRows = [],
   orders = [],
   ledger = [],
@@ -137,6 +141,15 @@ const table = (headers, body) =>
     ? `<div class="scroll"><table><thead><tr>${headers.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`
     : '<div class="empty">Chưa có dữ liệu phù hợp.</div>';
 const link = (action, text) => btn(action, esc(text), '', 'text');
+const treasury = treasuryUI({ btn, esc, money, date, link, table, tile, panel, title, popup });
+const leftLabel = () =>
+  report?.channel === 'cash' ? 'Phiếu thu' : report?.channel === 'sim' ? 'Công ty nhận' : 'Sổ nội bộ';
+const rightLabel = () =>
+  report?.channel === 'cash' ? 'Kiểm đếm' : report?.channel === 'sim' ? 'Sao kê giả lập' : 'Sao kê';
+const reportLabels = () =>
+  report?.channel === 'cash'
+    ? { ...statuses, matched: 'Đã khớp quỹ', ledgerOnly: 'Chờ kiểm đếm', bankOnly: 'Chỉ có kiểm đếm' }
+    : statuses;
 const finance = financeUI({ btn, esc, link, table, tile, panel, title, popup, api });
 const orderTable = (items) =>
   table(
@@ -162,7 +175,9 @@ function renderList() {
   queueMicrotask(labelCells);
   const textMatch = (s) => s.toLowerCase().includes(query.toLowerCase().trim());
   let list, render;
-  if (page === 'cod') {
+  if (page === 'cash') ({ list, render } = treasury.cashList(funds.cash, filter, textMatch));
+  else if (page === 'bank') ({ list, render } = treasury.bankList(funds.bank, filter, textMatch));
+  else if (page === 'cod') {
     list = codRows.filter(
       (r) =>
         matches(r, filter) &&
@@ -188,11 +203,11 @@ function renderList() {
     );
     render = (items) =>
       table(
-        ['Mã tham chiếu', 'Sổ nội bộ', 'Sao kê', 'Chênh lệch', 'Trạng thái', ''],
+        ['Mã tham chiếu', leftLabel(), rightLabel(), 'Chênh lệch', 'Trạng thái', ''],
         items
           .map(
             (r) =>
-              `<tr><td>${link('detail:' + report.rows.indexOf(r), r.ref)}${r.status === 'manual' ? '<small>' + esc(r.bank[0].reference) + '</small>' : ''}</td><td>${r.ledger.length ? money(r.left) : '—'}</td><td>${r.bank.length ? money(r.right) : '—'}</td><td class="${r.delta ? 'warn' : ''}">${money(r.delta)}</td><td>${badge(r.status)}</td><td>${btn('detail:' + report.rows.indexOf(r), 'Chi tiết', 'chevron-right', 'text')}</td></tr>`,
+              `<tr><td>${link('detail:' + report.rows.indexOf(r), r.ref)}${report.channel === 'cash' ? '<small>' + esc(r.ledger[0].description) + '</small>' : r.status === 'manual' ? '<small>' + esc(r.bank[0].reference) + '</small>' : ''}</td><td>${r.ledger.length ? money(r.left) : '—'}</td><td>${r.bank.length ? money(r.right) : '—'}</td><td class="${r.delta ? 'warn' : ''}">${money(r.delta)}</td><td>${badge(r.status)}</td><td>${btn('detail:' + report.rows.indexOf(r), 'Chi tiết', 'chevron-right', 'text')}</td></tr>`,
           )
           .join(''),
       );
@@ -242,8 +257,15 @@ function reconciliation() {
   const { matched, open, absolute } = summary(report.rows);
   return (
     head +
-    `<div class="tiles">${tile('Sổ nội bộ', money(report.totals.ledger), 'book-open', 'violet')}${tile('Sao kê', money(report.totals.bank), 'landmark', 'blue')}${tile('Chênh lệch ròng', money(report.totals.delta), 'scale', 'orange', 'Tổng lệch tuyệt đối: ' + money(absolute))}${tile('Cần kiểm tra', open, 'scan-search', 'rose', matched + ' nhóm đã khớp')}</div>` +
-    panel('Chi tiết đối soát', { open: 'Cần kiểm tra', ...statuses })
+    (report.channel
+      ? '<p class="notice">' +
+        (report.channel === 'cash'
+          ? 'Phiếu thu tiền mặt so với số thủ quỹ thực đếm.'
+          : 'Chuyển khoản công ty đã nhận so với giao dịch giả lập thành công.') +
+        ' Phiên đã lưu, tạo phiên mới sau khi cập nhật.</p>'
+      : '<p class="notice">Phiên đối soát sao kê đã lưu. Kiểm tra tiền mặt ở <a href="#cash">Sổ quỹ tiền mặt</a> hoặc thử <a href="#bank">Ngân hàng giả lập</a>.</p>') +
+    `<div class="tiles">${tile(leftLabel(), money(report.totals.ledger), 'book-open', 'violet')}${tile(rightLabel(), money(report.totals.bank), 'landmark', 'blue')}${tile('Chênh lệch ròng', money(report.totals.delta), 'scale', 'orange', 'Tổng lệch tuyệt đối: ' + money(absolute))}${tile('Cần kiểm tra', open, 'scan-search', 'rose', matched + ' nhóm đã khớp')}</div>` +
+    panel('Chi tiết đối soát', { open: 'Cần kiểm tra', ...reportLabels() })
   );
 }
 
@@ -255,12 +277,14 @@ async function load() {
     const config = await api('config');
     const paths = ['orders', 'ledger', 'reports'];
     if (key === 'cod') paths.push('cod');
+    if (['cash', 'bank'].includes(key)) paths.push('treasury');
     const data = await Promise.all(paths.map((path) => api(path)));
     const current =
       key === 'reports' && data[2].length ? await api('reports/' + (id || data[2][0].id)) : null;
     if (revision !== version) return;
     [orders, ledger, reports] = data;
-    codRows = data[3] || [];
+    funds = data[3];
+    codRows = key === 'cod' ? data[3] : [];
     demo = config.demo;
     report = current;
     page = key;
@@ -298,6 +322,8 @@ async function load() {
           'Các khoản dự kiến từ đơn đã giao, chưa trừ phí.',
           btn('ledgerCsv', 'Xuất sổ', 'download') + createReport(),
         ) + panel('Sổ thu hộ · ' + money(ledger.reduce((s, x) => s + x.amount, 0)));
+    if (key === 'cash') root.innerHTML = treasury.cashPage(funds);
+    if (key === 'bank') root.innerHTML = treasury.bankPage(funds);
     if (key === 'history')
       root.innerHTML =
         title('Lịch sử đối soát', 'Mở lại kết quả và các cặp đã xác nhận.', createReport()) +
@@ -330,12 +356,12 @@ function reportForm() {
     'Tạo phiên đối soát',
     `<form id="import">
  <label>Tên phiên<input name="name" maxlength="100" required value="COD ${date(day(0))}"></label>
- <label>Nguồn sổ nội bộ<select name="source"><option value="orders">Đơn đã giao · ${ledger.length} khoản COD</option><option value="csv">Nhập tệp CSV</option></select></label>
+ <label>Nguồn đối soát<select name="source"><option value="orders">COD dự kiến trừ tiền mặt · sao kê CSV</option><option value="cash">Tiền mặt · phiếu thu và kiểm đếm</option><option value="sim">Chuyển khoản · ngân hàng giả lập</option><option value="csv">Nhập hai tệp CSV</option></select></label><div id="files">
  <div id="range" class="row"><label>Từ ngày<input type="date" name="from"></label><label>Đến ngày<input type="date" name="to"></label></div>
  <label id="external" hidden>Sổ nội bộ<input name="ledger" type="file" accept=".csv"></label>
  <label>Sao kê ngân hàng<input name="bank" type="file" accept=".csv" required></label>
  <p>CSV UTF-8, phân cách bằng dấu phẩy. Cột date (YYYY-MM-DD), reference (mã), amount (VND, chi ghi âm), description (tùy chọn). Chọn cùng kỳ và tài khoản.</p>
- <div class="row"><a href="/ledger.csv" download>Sổ mẫu ↓</a><a href="/bank.csv" download>Sao kê mẫu ↓</a></div>
+ <div class="row"><a href="/ledger.csv" download>Sổ mẫu ↓</a><a href="/bank.csv" download>Sao kê mẫu ↓</a></div></div><p id="channelHint" hidden>Phiên này dùng toàn bộ dữ liệu đang có trong kênh đã chọn.</p>
  <button class="primary">Chạy đối soát</button></form>`,
   );
 }
@@ -367,14 +393,14 @@ function detail(i) {
   const entries = (name, items) =>
     `<h3>${name}</h3>${items.map((x) => `<div class="entry"><b>${esc(x.reference)}</b> · ${date(x.date)} · ${money(x.amount)}<p>${esc(x.description)}</p></div>`).join('') || '<p>Không có dòng tương ứng.</p>'}`;
   const left = r.status === 'ledgerOnly';
-  const possible = report.rows
-    .map((x, j) => ({ x, j }))
-    .filter(({ x }) => (left ? eligible(r, x) : eligible(x, r)));
+  const possible = report.channel
+    ? []
+    : report.rows.map((x, j) => ({ x, j })).filter(({ x }) => (left ? eligible(r, x) : eligible(x, r)));
   popup(
     'Chi tiết đối soát',
     badge(r.status) +
-      entries('Sổ nội bộ', r.ledger) +
-      entries('Sao kê ngân hàng', r.bank) +
+      entries(leftLabel(), r.ledger) +
+      entries(rightLabel(), r.bank) +
       (r.confirmed ? '<p>Đã xác nhận ' + new Date(r.confirmed).toLocaleString('vi-VN') + '</p>' : '') +
       (possible.length
         ? `<form id="pair" data-index="${i}"><label>Gợi ý cùng số tiền, lệch tối đa 3 ngày<select name="candidate" required>${possible.length > 1 ? '<option value="">Chọn giao dịch</option>' : ''}${possible
@@ -383,9 +409,15 @@ function detail(i) {
               return `<option value="${j}">${esc(x.ref)} · ${date(item.date)} · ${money(item.amount)} · ${esc(item.description)}</option>`;
             })
             .join('')}</select></label><button class="primary">Xác nhận ghép</button></form>`
-        : ['ledgerOnly', 'bankOnly'].includes(r.status)
-          ? '<p>Không có giao dịch đủ điều kiện ghép.</p>'
-          : ''),
+        : report.channel
+          ? '<p>Đối chiếu đúng mã trong phiên đã lưu. Cập nhật tại <a data-action="close" href="#' +
+            (report.channel === 'cash' ? 'cash' : 'bank') +
+            '">' +
+            (report.channel === 'cash' ? 'Sổ quỹ tiền mặt' : 'Ngân hàng giả lập') +
+            '</a> rồi tạo phiên mới.</p>'
+          : ['ledgerOnly', 'bankOnly'].includes(r.status)
+            ? '<p>Không có giao dịch đủ điều kiện ghép.</p>'
+            : ''),
   );
 }
 function download(name, content) {
@@ -405,6 +437,16 @@ document.addEventListener('click', async (e) => {
   const [action, id, state] = target.dataset.action.split(':');
   try {
     if (action === 'close') dialog.close();
+    if (action === 'count') treasury.countForm(funds.cash.find((r) => r.id === Number(id)));
+    if (action === 'deposit') treasury.depositForm(id);
+    if (action === 'settle') {
+      target.disabled = true;
+      const result = await api('reports', {
+        source: id,
+        name: (id === 'cash' ? 'Kiểm quỹ tiền mặt' : 'Ngân hàng giả lập') + ' · ' + date(day(0)),
+      });
+      location.hash = 'reports/' + result.id;
+    }
     if (action === 'newOrder') orderForm();
     if (action === 'newReport') reportForm();
     if (action === 'cod') await finance.detail(id);
@@ -442,7 +484,7 @@ document.addEventListener('click', async (e) => {
       index += action === 'next' ? 1 : -1;
       renderList();
     }
-    if (action === 'export') download('doi-soat-' + report.id, exportCsv(report.rows));
+    if (action === 'export') download('doi-soat-' + report.id, exportCsv(report.rows, report.channel));
     if (action === 'ledgerCsv')
       download(
         'so-cod',
@@ -482,6 +524,10 @@ document.addEventListener('change', (e) => {
   }
   if (el.name === 'source') {
     const external = el.value === 'csv';
+    const internal = ['sim', 'cash'].includes(el.value);
+    $('#files').hidden = internal;
+    $('#channelHint').hidden = !internal;
+    $('[name=bank]').required = !internal;
     $('#range').hidden = external;
     $('#external').hidden = !external;
     $('[name=ledger]').required = external;
@@ -496,6 +542,23 @@ dialog.addEventListener('submit', async (e) => {
   submit.disabled = true;
   try {
     let destination;
+    if (['count', 'deposit'].includes(f.id)) {
+      const count = f.id === 'count';
+      await api(count ? 'treasury/cash/' + f.dataset.event : 'treasury/bank', {
+        ...data,
+        amount: Number(data.amount),
+      });
+      dialog.close();
+      await load();
+      notify(count ? 'Đã lưu kiểm đếm' : 'Đã ghi giao dịch giả lập');
+      return;
+    }
+    if (f.id === 'import' && ['cash', 'sim'].includes(data.source)) {
+      const r = await api('reports', { name: data.name, source: data.source });
+      dialog.close();
+      location.hash = 'reports/' + r.id;
+      return;
+    }
     if (f.id === 'cash') {
       await finance.submit(data, f.dataset.type);
       dialog.close();

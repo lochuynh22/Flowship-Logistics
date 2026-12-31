@@ -78,7 +78,11 @@ export function financeUI({ btn, esc, link, table, tile, panel, title, popup, ap
   <dl>${Object.entries(values)
     .map(([k, v]) => `<dt>${k}</dt><dd>${money(v)}</dd>`)
     .join('')}</dl>
-  <p>Đối soát gần nhất · ${rec ? `<a href="#reports/${rec.id}" data-action="close">${statuses[rec.status]} ↗</a>` : 'Chưa có phiên nội bộ'}</p>
+  <div class="row cod-actions">
+   ${r.events.some((e) => e.type === 'confirm' && e.method === 'cash') ? '<a href="#cash" data-action="close">Sổ quỹ tiền mặt ↗</a>' : ''}
+   ${r.events.some((e) => e.type === 'confirm' && e.method === 'transfer') ? '<a href="#bank" data-action="close">Ngân hàng giả lập ↗</a>' : ''}
+  </div>
+  <p>Phiên CSV gần nhất · ${rec ? `<a href="#reports/${rec.id}" data-action="close">${statuses[rec.status]} ↗</a>` : 'Chưa có phiên nội bộ'}</p>
   <div class="row cod-actions">${Object.keys(limits)
     .filter((k) => r[limits[k]] > 0)
     .map((k) => btn('cash:' + k, names[k], '', k === 'confirm' ? 'primary' : ''))
