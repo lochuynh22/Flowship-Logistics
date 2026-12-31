@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { openStore, Conflict } from './store.js';
-import { route } from './routes.js';
+import { isJsonRequest, route } from './routes.js';
 import { InputError } from './match.js';
 
 const mime = {
@@ -12,7 +12,7 @@ const mime = {
   csv: 'text/csv',
 };
 async function read(req) {
-  if (!req.headers['content-type']?.startsWith('application/json'))
+  if (!isJsonRequest(req.headers))
     throw new InputError('Cần gửi JSON.');
   const chunks = [];
   let size = 0;

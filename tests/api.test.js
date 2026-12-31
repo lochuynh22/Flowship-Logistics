@@ -87,3 +87,16 @@ test('DB: lưu cặp sau khởi động lại và cô lập hai phiên cùng mã
     second.close();
   }
 });
+
+test('API: phân biệt kiểu JSON, không phân biệt hoa thường và cho phép charset', async (t) => {
+  const app = createApp(':memory:');
+  await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
+  t.after(() => app.close());
+  const post = (type) => fetch('http://127.0.0.1:' + app.address().port + '/api/reports', {
+    method: 'POST',
+    headers: { 'Content-Type': type },
+    body: JSON.stringify({ name: 'Kỳ 1', ledger, bank }),
+  });
+  assert.equal((await post('application/jsonp')).status, 400);
+  assert.equal((await post('Application/JSON; charset=UTF-8')).status, 201);
+});
