@@ -54,3 +54,7 @@ Chạy `npm test` với Chrome và Node 24. Dùng `node --test tests/cashflow.te
 Khi thêm quy tắc, tạo dữ liệu nhỏ và tính tay số tiền mong đợi. Chạy ca mới trước khi sửa mã. Nếu xanh ngay, ghi rõ đây là test hồi quy và thử một thay đổi sai có kiểm soát. Nếu đỏ do môi trường, sửa môi trường trước. Sau khi sửa nghiệp vụ, chạy toàn bộ, so diff của test và kiểm tra lại sau refactor.
 
 Chưa hỗ trợ một khoản ngân hàng thanh toán cho nhiều vận đơn, phí bị khấu trừ, đảo tiền, phân quyền hoặc khóa sổ liên phiên. Với các trường hợp đó cần rà soát thủ công. Mỗi phiên độc lập nên cùng một tệp có thể được nhập vào nhiều phiên.
+
+## TPP cho ghép thủ công
+
+[Xem sáu bước TPP, mã mô phỏng và kết quả trên ứng dụng thật](TPP.md). Bộ mở rộng bổ sung 6 ca hồi quy vào 16 ca ban đầu.

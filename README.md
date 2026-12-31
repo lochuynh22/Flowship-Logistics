@@ -26,3 +26,5 @@ npm start
 Tệp CSV dùng UTF-8, dấu phẩy, ngày YYYY-MM-DD, mã reference và amount nguyên VND có dấu. Cột description tùy chọn. Tối đa 10.000 dòng mỗi nguồn và 6 MiB mỗi yêu cầu JSON. Bộ lọc ngày chỉ áp dụng cho sổ COD, cần tự chọn tệp ngân hàng cùng kỳ. Không có kết nối ngân hàng trực tiếp.
 
 ![Tổng quan](docs/evidence/overview.png)
+
+[Học TPP qua 6 bước đối soát COD](docs/TPP.md) · [Kết quả 22 test](docs/evidence/tpp-full.txt)

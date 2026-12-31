@@ -1,0 +1,18 @@
+
+> so-khop@1.0.0 test:tpp
+> node --test tests/tpp.test.js
+
+✔ TPP-1: thiếu một trong hai dòng thì từ chối (0.5495ms)
+✔ TPP-2: hai dòng chưa ghép cùng ngày, cùng 500.000 đồng được gợi ý (0.1009ms)
+✔ TPP-3: chỉ ghép dòng riêng của sổ với dòng riêng của sao kê (0.0988ms)
+✔ TPP-4: khác một đồng hoặc ngược dấu đều bị từ chối (0.6239ms)
+✔ TPP-5: qua năm mới, muộn 3 ngày được phép, 4 ngày bị chặn (0.121ms)
+✔ TPP-6: sao kê đến trước cũng phải nằm trong giới hạn 3 ngày (0.0708ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.0002

@@ -8,7 +8,9 @@
   },
   "scripts": {
     "start": "node server/start.js",
-    "test": "node --test --test-concurrency=1 tests/*.test.js"
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:tpp": "node --test tests/tpp.test.js",
+    "demo:tpp": "node scripts/tpp-demo.js"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.2",

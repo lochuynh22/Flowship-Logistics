@@ -1,0 +1,47 @@
+
+> so-khop@1.0.0 demo:tpp
+> node scripts/tpp-demo.js
+
+Mô phỏng độc lập TPP. Mỗi bước chạy lại tất cả ca từ 1 đến bước hiện tại.
+
+Bước 1
+RED | # pass 0 | # fail 1
+  return undefined
+  not ok 1 - TPP-1: thiếu một trong hai dòng thì từ chối
+GREEN | # pass 1 | # fail 0
+  return false
+
+Bước 2
+RED | # pass 1 | # fail 1
+  return false
+  not ok 2 - TPP-2: hai dòng chưa ghép cùng ngày, cùng 500.000 đồng được gợi ý
+GREEN | # pass 2 | # fail 0
+  return Boolean(a && b)
+
+Bước 3
+RED | # pass 2 | # fail 1
+  return Boolean(a && b)
+  not ok 3 - TPP-3: chỉ ghép dòng riêng của sổ với dòng riêng của sao kê
+GREEN | # pass 3 | # fail 0
+  return a?.status === 'ledgerOnly' && b?.status === 'bankOnly'
+
+Bước 4
+RED | # pass 3 | # fail 1
+  return a?.status === 'ledgerOnly' && b?.status === 'bankOnly'
+  not ok 4 - TPP-4: khác một đồng hoặc ngược dấu đều bị từ chối
+GREEN | # pass 4 | # fail 0
+  return a?.status === 'ledgerOnly' && b?.status === 'bankOnly' && a.left === b.right
+
+Bước 5
+RED | # pass 4 | # fail 1
+  return a?.status === 'ledgerOnly' && b?.status === 'bankOnly' && a.left === b.right
+  not ok 5 - TPP-5: qua năm mới, muộn 3 ngày được phép, 4 ngày bị chặn
+GREEN | # pass 5 | # fail 0
+  return a?.status === 'ledgerOnly' && b?.status === 'bankOnly' && a.left === b.right && (Date.parse(b.bank[0].date) - Date.parse(a.ledger[0].date)) <= 3 * 86400000
+
+Bước 6
+RED | # pass 5 | # fail 1
+  return a?.status === 'ledgerOnly' && b?.status === 'bankOnly' && a.left === b.right && (Date.parse(b.bank[0].date) - Date.parse(a.ledger[0].date)) <= 3 * 86400000
+  not ok 6 - TPP-6: sao kê đến trước cũng phải nằm trong giới hạn 3 ngày
+GREEN | # pass 6 | # fail 0
+  return a?.status === 'ledgerOnly' && b?.status === 'bankOnly' && a.left === b.right && Math.abs(Date.parse(b.bank[0].date) - Date.parse(a.ledger[0].date)) <= 3 * 86400000
