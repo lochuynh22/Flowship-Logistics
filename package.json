@@ -1,0 +1,5 @@
+{
+  "name":"so-khop","version":"1.0.0","private":true,"type":"module",
+  "engines":{"node":">=24"},
+  "scripts":{"start":"node server/start.js","test":"node --test --test-concurrency=1 tests/*.test.js"}
+}
